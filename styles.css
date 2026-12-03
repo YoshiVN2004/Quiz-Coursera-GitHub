@@ -141,7 +141,10 @@ footer{padding:0 18px 28px;text-align:center;color:var(--muted);font-size:12px}
   .stat .small{font-size:10px}
   .controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
   .controls button{min-height:44px;padding:8px 6px;font-size:12px}
-  #check,#submit{grid-column:1/-1}
+  #prev{grid-column:1;grid-row:1}
+  #next{grid-column:2;grid-row:1}
+  #check{grid-column:1/-1;grid-row:2}
+  #submit{grid-column:1/-1;grid-row:3}
   .summary-actions{grid-template-columns:1fr;gap:7px}
   .summary-actions button{min-height:43px}
   #saveStatus{font-size:10px}

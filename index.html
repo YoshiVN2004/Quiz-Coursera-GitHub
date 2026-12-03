@@ -683,4 +683,273 @@ renderPackList();renderCourse();applyLanguage();
 })();
 </script>
 
+
+<style id="quiz-final-responsive-v7">
+/* Final responsive layout */
+@media (min-width: 901px) {
+  body:not(.quiz-active) #appMain { display:block; max-width:1440px; }
+  body:not(.quiz-active) #sidebar { width:100%; position:static; max-height:none; overflow:visible; }
+  body:not(.quiz-active) #packList { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  body:not(.quiz-active) .pack-btn { min-height:94px; }
+  body.quiz-active #appMain { display:grid; grid-template-columns:250px minmax(0,1fr); gap:16px; align-items:start; }
+  body.quiz-active #sidebar { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; }
+  body.quiz-active #questionNav .navgrid { display:grid; grid-template-columns:1fr; gap:5px; }
+  body.quiz-active #questionNav .navgrid button { text-align:left; padding:7px 10px; min-height:34px; }
+  body.quiz-active #questionNav .navgrid button:before { content:""; display:inline-block; width:20px; color:inherit; }
+  body.quiz-active #questionNav .navgrid button.current:before { content:"›"; width:20px; font-weight:900; }
+  body.quiz-active #quizPanel { min-width:0; }
+  body.quiz-active #questionView .controls { position:sticky; bottom:8px; z-index:4; background:#fff; padding:10px 0 4px; }
+}
+@media (max-width:900px) {
+  body.quiz-active #appMain { display:flex; flex-direction:column; gap:10px; }
+  body.quiz-active #sidebar { display:block; order:0; position:static; width:100%; max-height:none; overflow:visible; }
+  body.quiz-active #questionNav { display:block; }
+  body.quiz-active #questionNav .navgrid { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:5px; }
+  body.quiz-active #questionNav .navgrid button { min-height:38px; padding:5px 0; text-align:center; }
+  body.quiz-active #quizPanel { order:1; width:100%; }
+}
+@media (max-width:600px) {
+  header { padding:15px 12px; }
+  header h1 { font-size:21px; }
+  header p { font-size:12px; }
+  .toolbar { padding:0 10px; }
+  .toolbar-actions { width:auto; gap:6px; }
+  .toolbar-actions button { min-height:40px; padding:8px 10px; font-size:12px; }
+  #revealToggle { max-width:48vw; }
+  main, body.quiz-active main { padding:0 9px 24px; gap:9px; }
+  .panel { padding:12px; border-radius:12px; }
+  body:not(.quiz-active) #packList { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .pack-btn { min-height:86px; padding:9px; font-size:12px; }
+  body.quiz-active #questionNav { padding:9px; }
+  body.quiz-active #questionNav .navgrid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+  body.quiz-active #questionNav .navgrid button { min-height:40px; font-size:12px; }
+  .side-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .side-actions button { min-height:40px; padding:8px 6px; font-size:12px; }
+  .topline { align-items:flex-start; gap:8px; }
+  .topline>div { min-width:0; flex:1; }
+  .topline>button { min-height:40px; padding:8px 10px; }
+  .prompt { font-size:17px; line-height:1.42; }
+  .option { padding:10px; gap:8px; }
+  .option strong { font-size:13px; }
+  .option small { font-size:12px; }
+  #quizPanel .controls { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  #quizPanel .controls button { min-width:0; min-height:44px; padding:9px 6px; font-size:12px; }
+  #quizPanel #check, #quizPanel #submit { grid-column:1/-1; }
+  .stats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+  .stat { padding:7px 5px; min-width:0; }
+  .stat b { font-size:16px; }
+  .stat .small { font-size:10px; line-height:1.25; }
+  .summary-actions { display:grid; grid-template-columns:1fr; gap:7px; }
+  .summary-actions button { min-height:43px; }
+  #saveStatus { font-size:11px; }
+}
+#questionNav .navgrid button.locked { border:1px solid #8fbea2; background:#edf8f1; color:#17613d; }
+#questionNav .navgrid button.current { background:var(--accent); color:#fff; }
+#questionNav .navgrid button:focus-visible { outline:3px solid #c7a5e7; outline-offset:1px; }
+#saveStatus { min-height:1.2em; overflow-wrap:anywhere; }
+#result, #review { scroll-margin-top:14px; }
+@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto!important; } *,*::before,*::after { transition-duration:.01ms!important; } }
+</style>
+
+
+<script id="quiz-final-behavior-v7">
+(function(){
+  const BACKUP_KEY=STORAGE_KEY+"-backup";
+  const SESSION_KEY=STORAGE_KEY+"-session-backup";
+  const isVi=()=>document.body.classList.contains("lang-vi");
+  const label=(en,vi)=>isVi()?vi:en;
+  const completed=()=>Object.keys(state.checked||{}).filter(k=>state.checked[k]&&Array.isArray(state.answers[k])&&state.answers[k].length>0).length;
+  const answered=()=>Object.keys(state.answers||{}).filter(k=>Array.isArray(state.answers[k])&&state.answers[k].length>0).length;
+
+  // A question is complete only after its answer has been explicitly locked.
+  const previousStats=updateStats;
+  updateStats=function(){
+    previousStats();
+    const done=completed(),selectedCount=answered();
+    $("answered").textContent=done+"/50";
+    $("navProgress").textContent=label(done+"/50 completed",done+"/50 câu đã chốt");
+    $("progressBar").style.width=(done/50*100)+"%";
+    $("submit").disabled=!!state.submitted||done!==50;
+    $("submit").title=done===50
+      ?label("All 50 answers are locked. Finish the exam.","Đã chốt đủ 50 câu. Có thể hoàn thành bài thi.")
+      :label("Lock every answer before finishing ("+done+"/50).","Hãy chốt từng câu trước khi hoàn thành ("+done+"/50).");
+    if(!state.submitted){
+      $("score").textContent="—";
+      $("accuracy").textContent="—";
+    }
+    const save=$("saveStatus");
+    if(save&&!save.textContent)save.textContent=label("Progress is saved on this device.","Tiến độ được lưu trên thiết bị này.");
+  };
+
+  // Only the current locked question can reveal its answer; the reveal button never locks it implicitly.
+  const previousRender=renderQuestion;
+  renderQuestion=function(){
+    previousRender();
+    const canReveal=!!state.submitted||!!state.checked[state.index];
+    $("revealToggle").disabled=!canReveal;
+    $("revealToggle").textContent=state.revealed?label("Hide answer","Ẩn đáp án"):label("Reveal answer","Hiện đáp án");
+    $("revealToggle").title=canReveal
+      ?label("Show or hide the answer and explanation for this question.","Hiện hoặc ẩn đáp án và giải thích của câu này.")
+      :label("Lock your answer first to reveal it.","Hãy chốt câu trả lời trước khi xem đáp án.");
+    $("check").textContent=state.checked[state.index]?label("Answer locked","Đã chốt trả lời"):label("Lock answer","Chốt trả lời");
+    $("submit").disabled=!!state.submitted||completed()!==50;
+  };
+  $("revealToggle").onclick=function(){
+    if(!state.submitted&&!state.checked[state.index])return;
+    state.revealed=!state.revealed;
+    renderQuestion();
+  };
+
+  // Submission requires all 50 questions to be answered and locked.
+  const previousSubmit=submitPack;
+  submitPack=function(){
+    if(completed()!==50){
+      alert(label("Please answer and lock all 50 questions before finishing.","Vui lòng trả lời và chốt đủ 50 câu trước khi hoàn thành."));
+      return;
+    }
+    previousSubmit();
+  };
+
+  // Keep all local recovery copies synchronized and prevent stale backups from restoring a restarted pack.
+  const previousSave=savePackState;
+  savePackState=function(){
+    previousSave();
+    try{
+      const store=readStore();
+      store[state.pack]={index:state.index,answers:state.answers,checked:state.checked,submitted:state.submitted,savedAt:new Date().toISOString(),schemaVersion:7};
+      const raw=JSON.stringify(store);
+      try{localStorage.setItem(STORAGE_KEY,raw);}catch(_){}
+      try{localStorage.setItem(BACKUP_KEY,raw);}catch(_){}
+      try{sessionStorage.setItem(SESSION_KEY,raw);}catch(_){}
+      const status=$("saveStatus");
+      if(status)status.textContent=label("Saved on this device · "+completed()+"/50 locked","Đã lưu trên thiết bị · "+completed()+"/50 câu đã chốt");
+    }catch(e){console.warn("Could not synchronize quiz recovery copies.",e);}
+  };
+
+  const previousRestart=restartCurrentPack;
+  restartCurrentPack=function(){
+    try{
+      [STORAGE_KEY,BACKUP_KEY].forEach(key=>{
+        const raw=localStorage.getItem(key);
+        let obj={};try{obj=JSON.parse(raw||"{}")||{};}catch(_){}
+        delete obj[state.pack];
+        localStorage.setItem(key,JSON.stringify(obj));
+      });
+    }catch(e){console.warn("Local restart cleanup warning.",e);}
+    try{
+      const raw=sessionStorage.getItem(SESSION_KEY);
+      let obj={};try{obj=JSON.parse(raw||"{}")||{};}catch(_){}
+      delete obj[state.pack];
+      sessionStorage.setItem(SESSION_KEY,JSON.stringify(obj));
+    }catch(_){}
+    previousRestart();
+    $("saveStatus").textContent=label("New attempt started.","Đã bắt đầu lượt làm bài mới.");
+  };
+
+  // Returning to the library preserves progress; it does not delete the learner's answers.
+  $("back").onclick=function(){
+    if(confirm(label("Return to the pack list? Your progress will be saved.","Quay lại danh sách pack? Tiến độ của bạn sẽ được lưu."))){
+      savePackState();
+      backToPacks();
+    }
+  };
+
+  // Rebuild the pack cards with a clear progress indicator.
+  const previousPackList=renderPackList;
+  renderPackList=function(){
+    previousPackList();
+    const data=readStore();
+    document.querySelectorAll("#packList [data-pack]").forEach(btn=>{
+      const i=Number(btn.dataset.pack),p=data[i]||{};
+      const done=Object.keys(p.checked||{}).filter(k=>p.checked[k]&&p.answers&&Array.isArray(p.answers[k])&&p.answers[k].length).length;
+      const old=btn.querySelector(".pack-progress");if(old)old.remove();
+      const progress=document.createElement("span");
+      progress.className="pack-progress";
+      progress.textContent=label(done+"/50 locked",done+"/50 câu đã chốt");
+      btn.appendChild(progress);
+    });
+  };
+
+  // Translate the remaining dynamic labels and preserve the selected language.
+  const previousLanguage=applyLanguage;
+  applyLanguage=function(){
+    previousLanguage();
+    $("revealToggle").textContent=state.revealed?label("Hide answer","Ẩn đáp án"):label("Reveal answer","Hiện đáp án");
+    if($("questionNav h3"))$("questionNav h3").textContent=label("Questions","Danh sách câu hỏi");
+    if($("toggleHints"))$("toggleHints").textContent=label("Hint","Gợi ý");
+    if($("prev"))$("prev").textContent=label("← Previous","← Câu trước");
+    if($("next"))$("next").textContent=label("Next →","Câu sau →");
+    if($("check"))$("check").textContent=state.checked[state.index]?label("Answer locked","Đã chốt trả lời"):label("Lock answer","Chốt trả lời");
+    if($("submit"))$("submit").textContent=label("Finish exam","Hoàn thành bài thi");
+    if($("endExam"))$("endExam").textContent=label("End exam","Kết thúc bài thi");
+    if($("retryExam"))$("retryExam").textContent=label("Retake exam","Làm lại bài thi");
+    if($("reviewExam"))$("reviewExam").textContent=label("Review exam","Xem lại bài thi");
+    if($("result").querySelector("h2"))$("result").querySelector("h2").textContent=label("Exam summary","Tổng kết bài thi");
+    if($("result").querySelectorAll(".stat .small").length===3){
+      const a=$("result").querySelectorAll(".stat .small");
+      a[0].textContent=label("Correct answers","Số câu đúng");
+      a[1].textContent=label("Accuracy","Tỷ lệ đúng");
+      a[2].textContent=label("Points earned","Điểm đạt được");
+    }
+  };
+
+  // Recalculate the score using exact 0.2-point increments and present a stable 10-point scale.
+  const previousSummary=showSummary;
+  showSummary=function(){
+    previousSummary();
+    const score=scorePack(),accuracy=Math.round(score/50*100),points=(score*0.2).toFixed(1);
+    const stats=$("result").querySelectorAll(".stat b");
+    if(stats.length===3){
+      stats[0].textContent=score+"/50";
+      stats[1].textContent=accuracy+"%";
+      stats[2].textContent=points+"/10";
+    }
+    const p=$("result").querySelector("p");
+    if(p)p.textContent=label("Each correct answer earns 0.2 points.","Mỗi câu trả lời đúng được 0,2 điểm.");
+    $("summaryActions").hidden=false;
+  };
+
+  // Ensure language changes do not leave reveal enabled for an unanswered question.
+  const priorApply=applyLanguage;
+  applyLanguage=function(){
+    priorApply();
+    const canReveal=!!state.submitted||!!state.checked[state.index];
+    $("revealToggle").disabled=!canReveal;
+  };
+
+  // Audit the full bank before the user can enter any pack.
+  const integrity=[];
+  if(courses.length!==11||questionBanks.length!==11)integrity.push("Expected 11 packs.");
+  questionBanks.forEach((bank,i)=>{
+    if(!Array.isArray(bank)||bank.length!==50){integrity.push("Pack "+(i+1)+" does not have 50 questions.");return;}
+    const one=bank.filter(q=>q.type==="single").length,multi=bank.filter(q=>q.type==="multi").length;
+    if(one!==40||multi!==10)integrity.push("Pack "+(i+1)+" has an invalid single/multi split.");
+    bank.forEach((q,j)=>{
+      if(!q.en||!q.vi||!q.hintEn||!q.hintVi||!q.explainEn||!q.explainVi)integrity.push("Missing bilingual text at "+(i+1)+"/"+(j+1));
+      if(!Array.isArray(q.options)||q.options.length!==4)integrity.push("Invalid options at "+(i+1)+"/"+(j+1));
+      if(!Array.isArray(q.correct)||q.correct.length!==(q.type==="multi"?2:1)||q.correct.some(x=>!Number.isInteger(x)||x<0||x>3))integrity.push("Invalid answer key at "+(i+1)+"/"+(j+1));
+    });
+  });
+  if(integrity.length){
+    console.error("Quiz bank audit failed",integrity);
+    const alertBox=document.createElement("div");
+    alertBox.className="feedback";alertBox.setAttribute("role","alert");
+    alertBox.textContent=label("A quiz content check failed. Please reload before starting.","Dữ liệu câu hỏi chưa vượt qua kiểm tra. Vui lòng tải lại trước khi làm bài.");
+    $("appMain").prepend(alertBox);
+    document.querySelectorAll("#packList button").forEach(b=>b.disabled=true);
+  }else{
+    console.info("Final quiz audit passed: 11 packs / 550 questions / 440 single-select / 110 multi-select.");
+  }
+
+  // Restore the reveal control's correct state after initial render.
+  const baseSelect=selectPack;
+  selectPack=function(i){baseSelect(i);$("revealToggle").disabled=!state.submitted&&!state.checked[state.index];};
+  const baseBack=backToPacks;
+  backToPacks=function(){savePackState();baseBack();$("revealToggle").disabled=true;};
+  renderPackList();
+  updateStats();
+  applyLanguage();
+})();
+</script>
+
 </body></html>

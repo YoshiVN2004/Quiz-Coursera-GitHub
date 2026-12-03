@@ -118,11 +118,16 @@ function renderCourse(){
   $("courseMeta").textContent=tr("50 questions · 40 single-select · 10 multi-select · English / Vietnamese","50 câu hỏi · 40 câu chọn một · 10 câu chọn nhiều · Tiếng Anh / Tiếng Việt");
   $("curriculum").innerHTML=c.modules.map((m,i)=>'<details '+(i===0?"open":"")+'><summary>'+m+'</summary><ul><li>'+tr("Concept review and application","Ôn tập khái niệm và vận dụng")+'</li><li>'+tr("Scenario-based practice","Luyện tập qua tình huống")+'</li></ul></details>').join("");
 }
+function isCurrentQuestionLocked(){
+  return !!state.checked[state.index] && chosen(state.index).length>0;
+}
 function syncRevealControl(){
   const button=$("revealToggle");
   const active=document.body.classList.contains("quiz-active");
-  const available=active&&(state.submitted||!!state.checked[state.index]);
+  const available=active&&(state.submitted||isCurrentQuestionLocked());
+  // Keep the control's native disabled state synchronized after every render/lock.
   button.disabled=!available;
+  button.toggleAttribute("disabled",!available);
   button.setAttribute("aria-disabled",String(!available));
   button.textContent=state.revealed?(isVi()?"Ẩn đáp án":"Hide answers"):(isVi()?"Hiện đáp án":"Reveal answers");
 }
@@ -255,10 +260,11 @@ function restartCurrentPack(){
 }
 function toggleReveal(){
   if(!document.body.classList.contains("quiz-active"))return;
+  if(!state.submitted&&!isCurrentQuestionLocked())return;
   if(state.submitted){
     if(state.revealed)closeReview();
     else openReview();
-  }else if(state.checked[state.index]){
+  }else if(isCurrentQuestionLocked()){
     state.revealed=!state.revealed;
     renderQuestion();
   }

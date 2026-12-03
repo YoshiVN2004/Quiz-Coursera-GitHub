@@ -228,3 +228,8 @@ header,main,.toolbar{width:100%}
 /* Quiz-only answer reveal control */
 .quiz-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.quiz-tools{gap:6px}.quiz-tools button{min-height:40px;padding:8px 9px;font-size:12px}}
+
+/* Completion controls: visible throughout an active pack, enabled only after 50 locked answers. */
+#submit{display:inline-flex;align-items:center;justify-content:center}
+#submit:disabled{opacity:.52;cursor:not-allowed;transform:none}
+.quiz-tools #revealToggle{white-space:nowrap}

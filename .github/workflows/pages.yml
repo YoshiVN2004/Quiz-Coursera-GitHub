@@ -98,10 +98,7 @@ jobs:
       - name: Upload only the static site files
         uses: actions/upload-pages-artifact@v5
         with:
-          path: |
-            index.html
-            styles.css
-            app.js
+          path: .
 
   deploy:
     if: github.event_name != 'pull_request'

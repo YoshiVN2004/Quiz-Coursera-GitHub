@@ -33,7 +33,7 @@ function savePackState(){
   if(!document.body.classList.contains("quiz-active"))return;
   try{
     const all=readStore();
-    all[state.pack]={schemaVersion:5,index:state.index,answers:state.answers,checked:state.checked,submitted:state.submitted,savedAt:new Date().toISOString()};
+    all[state.pack]={schemaVersion:6,questionSetVersion:1,index:state.index,answers:state.answers,checked:state.checked,submitted:state.submitted,savedAt:new Date().toISOString()};
     const data=JSON.stringify(all);
     let localSaved=false,sessionSaved=false;
     try{localStorage.setItem(BACKUP_KEY,data);localSaved=true;}catch(_){}
@@ -69,7 +69,41 @@ function buildQuestions(course){
  }});return qs;
 }
 const questionBanks=courses.map(buildQuestions);
-if(courses.length!==11||questionBanks.length!==11||questionBanks.some(p=>p.length!==50||p.filter(q=>q.type==="single").length!==40||p.filter(q=>q.type==="multi").length!==10||p.some(q=>!q.en||!q.vi||!q.hintEn||!q.hintVi||!q.explainEn||!q.explainVi||!Array.isArray(q.options)||q.options.length!==4||q.options.some(o=>!o.en||!o.vi||!o.whyEn||!o.whyVi)||!Array.isArray(q.correct)||q.correct.length!==(q.type==="multi"?2:1)||new Set(q.correct).size!==q.correct.length||q.correct.some(n=>!Number.isInteger(n)||n<0||n>=q.options.length))))throw new Error("Invalid quiz bank: expected 11 packs × 50 questions, 40 single-select + 10 multi-select per pack, with bilingual prompts, hints, explanations, options, and valid unique answer keys.");
+function validateQuestionBank(){
+  if(courses.length!==11||questionBanks.length!==11)throw new Error("Expected exactly 11 quiz packs.");
+  const titles=new Set();
+  courses.forEach((course,packIndex)=>{
+    if(!course.title||titles.has(course.title))throw new Error("Missing or duplicate course title at pack "+(packIndex+1));
+    titles.add(course.title);
+    if(!Array.isArray(course.modules)||course.modules.length===0)throw new Error("Missing curriculum modules in pack "+(packIndex+1));
+    if(!Array.isArray(course.topics)||course.topics.length!==10)throw new Error("Pack "+(packIndex+1)+" must contain exactly 10 source topics.");
+    course.topics.forEach((topic,topicIndex)=>{
+      if(!Array.isArray(topic)||topic.length!==6||topic.some(value=>typeof value!=="string"||!value.trim()))
+        throw new Error("Invalid bilingual topic data in pack "+(packIndex+1)+", topic "+(topicIndex+1));
+    });
+    const questions=questionBanks[packIndex];
+    if(questions.length!==50)throw new Error("Pack "+(packIndex+1)+" must contain exactly 50 questions.");
+    if(questions.filter(q=>q.type==="single").length!==40||questions.filter(q=>q.type==="multi").length!==10)
+      throw new Error("Pack "+(packIndex+1)+" must contain 40 single-select and 10 multi-select questions.");
+    questions.forEach((q,questionIndex)=>{
+      const label="Pack "+(packIndex+1)+", question "+(questionIndex+1);
+      const expectedType=questionIndex%5===2?"multi":"single";
+      if(q.type!==expectedType)throw new Error(label+": unexpected question type.");
+      if(!q.en?.trim()||!q.vi?.trim()||!q.hintEn?.trim()||!q.hintVi?.trim()||!q.explainEn?.trim()||!q.explainVi?.trim())
+        throw new Error(label+": missing bilingual prompt, hint, or explanation.");
+      if(!Array.isArray(q.options)||q.options.length!==4||q.options.some(o=>!o.en?.trim()||!o.vi?.trim()||!o.whyEn?.trim()||!o.whyVi?.trim()||typeof o.ok!=="boolean"))
+        throw new Error(label+": invalid bilingual answer options.");
+      if(!Array.isArray(q.correct)||q.correct.length!==(expectedType==="multi"?2:1)||new Set(q.correct).size!==q.correct.length||
+        q.correct.some(n=>!Number.isInteger(n)||n<0||n>=q.options.length))
+        throw new Error(label+": invalid answer key.");
+      const keyed=q.options.map((o,i)=>o.ok?i:-1).filter(i=>i>=0).sort((a,b)=>a-b);
+      const declared=q.correct.slice().sort((a,b)=>a-b);
+      if(keyed.join(",")!==declared.join(","))throw new Error(label+": answer key does not match the marked correct options.");
+    });
+  });
+  return true;
+}
+validateQuestionBank();
 function chosen(i){return state.answers[i]||[];}
 function answeredCount(){return Object.values(state.answers).filter(v=>Array.isArray(v)&&v.length>0).length;}
 function scorePack(){return questionBanks[state.pack].reduce((s,q,i)=>s+(chosen(i).slice().sort((a,b)=>a-b).join(",")===q.correct.slice().sort((a,b)=>a-b).join(",")?1:0),0);}
@@ -83,6 +117,14 @@ function renderCourse(){
   $("groupLabel").textContent=c.group;$("courseTitle").textContent=c.title;
   $("courseMeta").textContent=tr("50 questions · 40 single-select · 10 multi-select · English / Vietnamese","50 câu hỏi · 40 câu chọn một · 10 câu chọn nhiều · Tiếng Anh / Tiếng Việt");
   $("curriculum").innerHTML=c.modules.map((m,i)=>'<details '+(i===0?"open":"")+'><summary>'+m+'</summary><ul><li>'+tr("Concept review and application","Ôn tập khái niệm và vận dụng")+'</li><li>'+tr("Scenario-based practice","Luyện tập qua tình huống")+'</li></ul></details>').join("");
+}
+function syncRevealControl(){
+  const button=$("revealToggle");
+  const active=document.body.classList.contains("quiz-active");
+  const available=active&&(state.submitted||!!state.checked[state.index]);
+  button.disabled=!available;
+  button.setAttribute("aria-disabled",String(!available));
+  button.textContent=state.revealed?(isVi()?"Ẩn đáp án":"Hide answers"):(isVi()?"Hiện đáp án":"Reveal answers");
 }
 function applyLabels(){
   const vi=isVi();
@@ -112,7 +154,7 @@ function applyLabels(){
   $("reviewExam").textContent=vi?"Xem lại bài thi":"Review answers";
   const reviewBack=$("reviewBackSummary");if(reviewBack)reviewBack.textContent=vi?"← Quay lại tổng kết":"← Back to summary";
   $("navProgress").textContent=answeredCount()+"/50 "+(vi?"đã trả lời":"answered");
-  $("revealToggle").textContent=state.revealed?(vi?"Ẩn đáp án":"Hide answers"):(vi?"Hiện đáp án":"Reveal answers");
+  syncRevealControl();
 }
 function renderQuestion(){
   if(!document.body.classList.contains("quiz-active")||state.submitted)return;
@@ -152,7 +194,7 @@ function updateStats(){
   $("progressBar").style.width=(done/50*100)+"%";$("progressBar").parentElement.setAttribute("aria-valuenow",String(done));
   $("score").textContent=score===null?"—":(score*.2).toFixed(1)+"/10";
   $("accuracy").textContent=score===null?"—":Math.round(score/50*100)+"%";
-  $("revealToggle").disabled=!(document.body.classList.contains("quiz-active")&&(state.submitted||!!state.checked[state.index]));
+  syncRevealControl();
   $("submit").disabled=state.submitted||done!==50;
 }
 function checkCurrent(){
@@ -212,11 +254,15 @@ function restartCurrentPack(){
   renderQuestion();savePackState();renderPackList();
 }
 function toggleReveal(){
+  if(!document.body.classList.contains("quiz-active"))return;
   if(state.submitted){
-    if(state.revealed){state.revealed=false;$("review").hidden=true;$("result").hidden=false;$("summaryActions").hidden=false;}
-    else{state.revealed=true;openReview();}
-  }else if(state.checked[state.index]){state.revealed=!state.revealed;renderQuestion();}
-  applyLabels();
+    if(state.revealed)closeReview();
+    else openReview();
+  }else if(state.checked[state.index]){
+    state.revealed=!state.revealed;
+    renderQuestion();
+  }
+  syncRevealControl();
 }
 function toggleLanguage(){
   const next=isVi()?"lang-en":"lang-vi";

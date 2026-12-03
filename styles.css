@@ -200,3 +200,27 @@ header,main,.toolbar{width:100%}
   .pack-btn b{font-size:11px}
   body.quiz-active #questionNav .navgrid button{min-height:36px;font-size:11px}
 }
+
+
+/* Final responsive safeguards — 2026-12-03 */
+.noscript{margin:12px auto;padding:12px 16px;max-width:1400px;color:var(--bad);background:var(--bad-bg);border-radius:10px}
+@media (min-width:901px){
+  body:not(.quiz-active) #packList{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.quiz-active #questionNav .navgrid{grid-template-columns:minmax(0,1fr)}
+  body.quiz-active #sidebar{align-self:start}
+}
+@media (max-width:900px){
+  body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(10,minmax(0,1fr))}
+}
+@media (max-width:600px){
+  body:not(.quiz-active) #packList{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .toolbar-actions{min-width:0}
+  .toolbar-actions button{min-width:0}
+  #langToggle{flex:0 0 auto}
+  #revealToggle{flex:0 1 auto}
+}
+@media (max-width:360px){
+  .toolbar-actions button{padding-inline:7px;font-size:10px}
+  #revealToggle{max-width:44vw}
+}

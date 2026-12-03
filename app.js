@@ -33,7 +33,7 @@ function savePackState(){
   if(!document.body.classList.contains("quiz-active"))return;
   try{
     const all=readStore();
-    all[state.pack]={schemaVersion:7,questionSetVersion:2,index:state.index,answers:state.answers,checked:state.checked,submitted:state.submitted,savedAt:new Date().toISOString()};
+    all[state.pack]={schemaVersion:8,questionSetVersion:3,index:state.index,answers:state.answers,checked:state.checked,submitted:state.submitted,savedAt:new Date().toISOString()};
     const data=JSON.stringify(all);
     let localSaved=false,sessionSaved=false;
     try{localStorage.setItem(BACKUP_KEY,data);localSaved=true;}catch(_){}
@@ -47,13 +47,13 @@ function savePackState(){
 function loadPack(i){
   const stored=readStore()[i]||{};
   // The new question set has different wording and answer keys; never restore stale answers.
-  const p=stored.questionSetVersion===2?stored:{};
+  const p=stored.questionSetVersion===3?stored:{};
   const answers={},checked={};
   Object.entries(p.answers||{}).forEach(([key,value])=>{
     const n=Number(key),q=questionBanks[i]?.[n];
     if(!q||!Array.isArray(value))return;
     const clean=[...new Set(value.map(Number).filter(v=>Number.isInteger(v)&&v>=0&&v<q.options.length))];
-    if(clean.length&&(q.type!=="single"||clean.length===1))answers[n]=clean;
+    if(clean.length===q.correct.length&&(q.type!=="single"||clean.length===1))answers[n]=clean;
   });
   Object.keys(p.checked||{}).forEach(key=>{const n=Number(key);if(questionBanks[i]?.[n]&&answers[n]?.length)checked[n]=true;});
   const complete=Object.keys(checked).length===50,submitted=!!p.submitted&&complete;
@@ -63,19 +63,19 @@ function loadPack(i){
 function buildQuestions(course){
   const topics=course.topics,qs=[];
   const templates=[
-    {en:"A team faces this situation: ",vi:"Một nhóm gặp tình huống sau: ",askEn:"Which concept should guide its next step?",askVi:"Khái niệm nào nên định hướng bước tiếp theo?"},
-    {en:"A practitioner wants to address this need: ",vi:"Người thực hành muốn giải quyết nhu cầu sau: ",askEn:"Which practice is most directly relevant?",askVi:"Thực hành nào liên quan trực tiếp nhất?"},
+    {en:"A field note records this behavior: ",vi:"Ghi chép thực địa ghi nhận hành vi: ",askEn:"Which concept best helps the team interpret it?",askVi:"Khái niệm nào giúp nhóm diễn giải tình huống này phù hợp nhất?"},
+    {en:"The team needs to make progress on this issue: ",vi:"Nhóm cần tìm cách xử lý vấn đề sau: ",askEn:"Which practice is the most appropriate starting point?",askVi:"Thực hành nào là điểm bắt đầu phù hợp nhất?"},
     null,
-    {en:"A new teammate asks how to approach this situation: ",vi:"Một thành viên mới hỏi cách tiếp cận tình huống sau: ",askEn:"Which statement best explains the relevant concept?",askVi:"Phát biểu nào giải thích tốt nhất khái niệm liên quan?"},
-    {en:"After reviewing this situation: ",vi:"Sau khi xem xét tình huống sau: ",askEn:"Which principle is most relevant to the decision?",askVi:"Nguyên tắc nào liên quan nhất đến quyết định này?"}
+    {en:"A colleague proposes the following approach: ",vi:"Một đồng nghiệp đề xuất cách tiếp cận sau: ",askEn:"Which concept does this approach represent?",askVi:"Cách tiếp cận này thể hiện khái niệm nào?"},
+    {en:"The available evidence points to this challenge: ",vi:"Bằng chứng hiện có cho thấy thách thức sau: ",askEn:"Which principle should guide the team's response?",askVi:"Nguyên tắc nào nên định hướng cách nhóm phản hồi?"}
   ];
   topics.forEach((t,ti)=>{
     for(let v=0;v<5;v++){
       const multi=v===2;
       let promptEn,promptVi,options,correct;
       if(multi){
-        promptEn="Select TWO answers (2 correct) that accurately describe "+t[0]+" and its application: "+t[4];
-        promptVi="Chọn HAI đáp án (có 2 đáp án đúng) mô tả chính xác "+t[1]+" và cách áp dụng: "+t[5];
+        promptEn="Select exactly TWO answers: one accurate description and one practical example of "+t[0]+". Scenario: "+t[4];
+        promptVi="Chọn chính xác HAI đáp án: một mô tả đúng và một ví dụ áp dụng "+t[1]+". Tình huống: "+t[5];
         const d1=topics[(ti+3)%topics.length],d2=topics[(ti+6)%topics.length];
         const raw=[
           {en:t[2],vi:t[3],ok:true,source:t},
@@ -124,6 +124,7 @@ function buildQuestions(course){
 }
 const questionBanks=courses.map(buildQuestions);
 function validateQuestionBank(){
+  if(!Array.isArray(questionBanks))throw new Error("Question bank must be initialized before validation.");
   if(courses.length!==11||questionBanks.length!==11)throw new Error("Expected exactly 11 quiz packs.");
   const titles=new Set();
   courses.forEach((course,packIndex)=>{
@@ -151,6 +152,8 @@ function validateQuestionBank(){
         throw new Error(label+": missing bilingual prompt, hint, or explanation.");
       if(!Array.isArray(q.options)||q.options.length!==4||q.options.some(o=>!o.en?.trim()||!o.vi?.trim()||!o.whyEn?.trim()||!o.whyVi?.trim()||typeof o.ok!=="boolean"))
         throw new Error(label+": invalid bilingual answer options.");
+      if(new Set(q.options.map(o=>o.en.trim().toLowerCase())).size!==4||new Set(q.options.map(o=>o.vi.trim().toLowerCase())).size!==4)
+        throw new Error(label+": duplicate answer options.");
       if(!Array.isArray(q.correct)||q.correct.length!==(expectedType==="multi"?2:1)||new Set(q.correct).size!==q.correct.length||
         q.correct.some(n=>!Number.isInteger(n)||n<0||n>=q.options.length))
         throw new Error(label+": invalid answer key.");
@@ -162,8 +165,15 @@ function validateQuestionBank(){
   return true;
 }
 validateQuestionBank();
+// CommonJS export is used by CI to inspect the same bank that the browser renders.
+if(typeof module!=="undefined"&&module.exports)module.exports={courses,questionBanks,validateQuestionBank};
 function chosen(i){return state.answers[i]||[];}
-function answeredCount(){return Object.keys(state.checked).filter(key=>state.checked[key]&&Array.isArray(state.answers[key])&&state.answers[key].length>0).length;}
+function answeredCount(){
+  return Object.keys(state.checked).filter(key=>{
+    const index=Number(key),q=questionBanks[state.pack]?.[index];
+    return !!q&&state.checked[key]&&chosen(index).length===q.correct.length;
+  }).length;
+}
 function scorePack(){return questionBanks[state.pack].reduce((s,q,i)=>s+(state.checked[i]&&chosen(i).slice().sort((a,b)=>a-b).join(",")===q.correct.slice().sort((a,b)=>a-b).join(",")?1:0),0);}
 function renderPackList(){
   $("packSelect").innerHTML=courses.map((c,i)=>'<option value="'+i+'">'+(i+1)+". "+c.title+"</option>").join("");
@@ -182,10 +192,11 @@ function isCurrentQuestionLocked(){
 function syncRevealControl(){
   const button=$("revealToggle");
   const active=document.body.classList.contains("quiz-active");
-  // This is a pack-wide mode switch, not a control for only the current question.
+  // Keep this control available throughout an active pack, including after submission.
+  button.hidden=!active;
   button.disabled=!active;
-  if(active){button.disabled=false;button.removeAttribute("disabled");}
-  else{button.disabled=true;button.setAttribute("disabled","");}
+  if(active)button.removeAttribute("disabled");
+  else button.setAttribute("disabled","");
   button.setAttribute("aria-disabled",String(!active));
   button.setAttribute("aria-pressed",String(state.revealed));
   button.textContent=state.revealed?(isVi()?"Ẩn đáp án":"Hide answers"):(isVi()?"Hiện đáp án":"Reveal answers");
@@ -226,7 +237,7 @@ function renderQuestion(){
   $("qNumber").textContent=vi?"Câu "+(state.index+1)+" / 50":"Question "+(state.index+1)+" of 50";
   $("qType").textContent=q.type==="multi"?(vi?"Chọn nhiều · "+q.correct.length+" đáp án đúng":"Multi-select · "+q.correct.length+" correct"):(vi?"Chọn một đáp án":"Single-select");
   $("prompt").textContent=vi?q.vi:q.en;
-  $("instruction").textContent=q.type==="multi"?(vi?"Chọn "+q.correct.length+" đáp án đúng.":"Select "+q.correct.length+" correct answers."):(vi?"Chọn một đáp án đúng nhất.":"Select one best answer.");
+  $("instruction").textContent=q.type==="multi"?(vi?"Chọn chính xác "+q.correct.length+" đáp án.":"Select exactly "+q.correct.length+" answers."):(vi?"Chọn một đáp án đúng nhất.":"Select one best answer.");
   $("hintText").textContent=vi?q.hintVi:q.hintEn;$("hint").hidden=!state.hints;
   const options=$("options");options.replaceChildren();
   q.options.forEach((o,i)=>{
@@ -236,6 +247,7 @@ function renderQuestion(){
     input.addEventListener("change",()=>{
       if(state.checked[state.index]||state.submitted)return;
       const current=chosen(state.index);
+      if(q.type==="multi"&&input.checked&&current.length>=q.correct.length){input.checked=false;return;}
       state.answers[state.index]=q.type==="multi"?(input.checked?[...current,i]:current.filter(n=>n!==i)):[i];
       savePackState();renderQuestion();
     });
@@ -246,7 +258,7 @@ function renderQuestion(){
   });
   $("feedback").hidden=!(locked&&state.revealed);$("feedback").textContent=locked&&state.revealed?(vi?q.explainVi:q.explainEn):"";
   $("prev").disabled=state.index===0;$("next").disabled=state.index===49;
-  $("check").disabled=locked||answers.length===0;$("submit").hidden=false;$("submit").disabled=state.submitted||answeredCount()!==50;
+  $("check").disabled=locked||answers.length!==q.correct.length;$("submit").hidden=false;$("submit").disabled=state.submitted||answeredCount()!==50;
   updateStats();renderNav();applyLabels();
 }
 function renderNav(){
@@ -254,19 +266,19 @@ function renderNav(){
 }
 function updateStats(){
   const done=answeredCount(),locked=Object.values(state.checked).filter(Boolean).length;
-  const showLive=state.revealed&&!state.submitted;
+  const showLive=state.revealed&&!state.submitted&&locked>0;
   const score=(state.submitted||showLive)?scorePack():null;
   $("answered").textContent=done+"/50";$("navProgress").textContent=done+"/50 "+tr("locked","đã chốt");
   $("progressBar").style.width=(done/50*100)+"%";$("progressBar").parentElement.setAttribute("aria-valuenow",String(done));
   $("score").textContent=score===null?"—":(score*.2).toFixed(1)+"/10";
-  $("accuracy").textContent=score===null?"—":(state.submitted?Math.round(score/50*100):(locked?Math.round(score/locked*100):"—"))+(score===null||(!state.submitted&&!locked)?"":"%");
+  $("accuracy").textContent=score===null?"—":(state.submitted?Math.round(score/50*100):Math.round(score/locked*100))+"%";
   syncRevealControl();
   // Finish is governed only by completion of all 50 questions, never by reveal mode.
   $("submit").disabled=state.submitted||done!==50;
   $("submit").hidden=state.submitted;
 }
 function checkCurrent(){
-  if(state.submitted||state.checked[state.index]||!chosen(state.index).length)return;
+  if(state.submitted||state.checked[state.index]||chosen(state.index).length!==questionBanks[state.pack][state.index].correct.length)return;
   state.checked[state.index]=true;savePackState();renderQuestion();
 }
 function showSummary(){
@@ -324,6 +336,7 @@ function restartCurrentPack(){
 }
 function toggleReveal(){
   if(!document.body.classList.contains("quiz-active"))return;
+  // Reveal mode changes only visibility; it never changes completion eligibility.
   state.revealed=!state.revealed;
   if(state.submitted){
     if(state.revealed)openReview();

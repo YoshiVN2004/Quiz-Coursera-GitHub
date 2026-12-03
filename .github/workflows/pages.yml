@@ -48,7 +48,7 @@ jobs:
 
       - name: Validate all question banks and answer keys
         run: |
-          node -e 'global.document = { addEventListener() {} }; require("./app.js"); console.log("PASS: 11 packs × 50 questions; 40 single-select + 10 multi-select per pack; bilingual content and answer keys are valid.");'
+          node -e 'global.document = { addEventListener() {} }; const quiz = require("./app.js"); if (!quiz.validateQuestionBank() || quiz.courses.length !== 11 || quiz.questionBanks.length !== 11 || quiz.questionBanks.some(bank => bank.length !== 50)) process.exit(1); console.log("PASS: 11 packs × 50 questions; answer banks initialized before validation; unique bilingual options and answer keys are valid.");'
 
       - name: Validate HTML structure and required files
         run: |

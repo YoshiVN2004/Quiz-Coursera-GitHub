@@ -233,3 +233,10 @@ header,main,.toolbar{width:100%}
 #submit{display:inline-flex;align-items:center;justify-content:center}
 #submit:disabled{opacity:.52;cursor:not-allowed;transform:none}
 .quiz-tools #revealToggle{white-space:nowrap}
+
+
+/* Answer reveal is available only inside an opened pack; completion remains gated by all 50 locked answers. */
+#revealToggle[hidden]{display:none!important}
+body:not(.quiz-active) #revealToggle{display:none!important}
+body.quiz-active #revealToggle{display:inline-flex}
+#check:disabled{opacity:.5}

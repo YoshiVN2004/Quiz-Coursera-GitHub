@@ -897,6 +897,13 @@ renderPackList();renderCourse();applyLanguage();
     if(back)back.textContent=tr("Back to summary","Quay lại tổng kết");
   };
 
+  // The first script assigned the old function directly to onclick.
+  // Rebind after wrappers so lock validation and the 10-second waiting flow run.
+  el("submit").onclick=function(event){
+    if(event)event.preventDefault();
+    submitPack();
+  };
+
   // Restore a submitted attempt directly to its summary after a page reload.
   if(state.submitted){
     clearCountdown();

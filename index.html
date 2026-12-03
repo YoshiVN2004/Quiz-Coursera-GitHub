@@ -33,6 +33,53 @@ button:disabled{opacity:.45;cursor:not-allowed}
 footer{text-align:center;color:var(--muted);padding:0 20px 28px;font-size:12px}
 @media(max-width:850px){main{grid-template-columns:1fr}aside{position:static;max-height:none}.pack-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.pack-list{grid-template-columns:1fr}.navgrid{grid-template-columns:repeat(5,1fr)}.stats{grid-template-columns:1fr 1fr}}
+
+/* Responsive and accessibility refinements */
+main>*{min-width:0}
+.panel,.question,.feedback,.hint,.curriculum{min-width:0}
+.prompt,.viet,.option,.feedback,.hint,.curriculum{overflow-wrap:anywhere;word-break:normal}
+.option{min-width:0}
+.option strong,.option small{overflow-wrap:anywhere}
+button,select{touch-action:manipulation}
+button:focus-visible,select:focus-visible,.option:focus-within,.curriculum summary:focus-visible{
+  outline:3px solid #c7a6e8;outline-offset:2px
+}
+.pack-btn{min-height:42px}
+.navgrid button{min-height:36px}
+@media(max-width:850px){
+  main{margin:16px auto 0;gap:14px}
+  aside{width:100%}
+}
+@media(max-width:520px){
+  header{padding:22px 16px}
+  header h1{font-size:clamp(23px,7vw,30px);line-height:1.2}
+  header p{font-size:14px}
+  main{padding:0 12px 32px;margin-top:12px}
+  .panel{padding:14px;border-radius:13px}
+  h2{font-size:18px}
+  .prompt{font-size:clamp(17px,4.8vw,19px);line-height:1.4}
+  .option{gap:9px;padding:12px;margin:8px 0}
+  .option input{flex:0 0 auto}
+  .controls{gap:8px}
+  .controls button{min-height:44px;flex:1 1 auto}
+  .navgrid{gap:6px}
+  .navgrid button{min-height:40px;font-size:12px}
+  .stats{gap:7px}
+  .stat{padding:9px}
+  .stat b{font-size:18px}
+}
+@media(max-width:360px){
+  main{padding-left:9px;padding-right:9px}
+  .panel{padding:12px}
+  .qmeta{font-size:12px;gap:6px;flex-wrap:wrap}
+  .navgrid{gap:4px}
+  .navgrid button{min-height:38px;font-size:11px}
+  .stats{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style></head>
 <body>
 <header><h1>Coursera Bilingual Quiz Library</h1><p>550 original practice questions · 11 packs · English + Vietnamese · Single-select and multi-select · Automatic scoring and explanations.</p></header>

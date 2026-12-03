@@ -968,110 +968,229 @@ renderPackList();renderCourse();applyLanguage();
 }
 @media(prefers-reduced-motion:reduce) { #result .wait-spinner { animation:none; } }
 </style>
-<script id="quiz-result-flow-v8">
+<script id="quiz-result-flow-v9">
 (function(){
-  let redirectTimer=null,remainingTimer=null;
+  let countdown=null;
   let secondsLeft=10;
-  const lang=()=>document.body.classList.contains("lang-vi")?"vi":"en";
-  const tr=(en,vi)=>lang()==="vi"?vi:en;
-  function clearResultTimers(){
-    if(redirectTimer!==null){clearTimeout(redirectTimer);redirectTimer=null;}
-    if(remainingTimer!==null){clearInterval(remainingTimer);remainingTimer=null;}
+  let finishing=false;
+  const tr=(en,vi)=>document.body.classList.contains("lang-vi")?vi:en;
+  const el=id=>document.getElementById(id);
+
+  function clearCountdown(){
+    if(countdown!==null){clearInterval(countdown);countdown=null;}
+    finishing=false;
   }
-  function restoreQuestionView(){
-    $("questionView").hidden=false;
-    $("result").classList.remove("waiting-result");
+  function setButtonLabels(){
+    el("endExam").textContent=tr("End exam","Kết thúc bài thi");
+    el("retryExam").textContent=tr("Retake exam","Làm lại bài thi");
+    el("reviewExam").textContent=tr("Review exam","Xem lại bài thi");
   }
-  function showWaiting(){
-    clearResultTimers();
+  function restoreExamScreen(){
+    el("questionView").hidden=false;
+    el("result").hidden=true;
+    el("result").classList.remove("waiting-result");
+    el("review").hidden=true;
+    el("summaryActions").hidden=true;
+    document.body.classList.remove("review-mode");
+  }
+  function renderWaiting(){
+    const result=el("result");
+    result.hidden=false;
+    result.classList.add("waiting-result");
+    result.innerHTML="";
+    const spinner=document.createElement("div");
+    spinner.className="wait-spinner";
+    spinner.setAttribute("aria-hidden","true");
+    const heading=document.createElement("h2");
+    heading.textContent=tr("Your answers have been submitted","Đã hoàn thành bài thi");
+    const message=document.createElement("p");
+    message.textContent=tr(
+      "Your result is being prepared. You will be redirected to the summary in",
+      "Hệ thống đang tổng hợp kết quả. Bạn sẽ được chuyển đến phần tổng kết sau"
+    );
+    const counter=document.createElement("div");
+    counter.className="wait-count";
+    counter.id="resultCountdown";
+    counter.setAttribute("aria-live","polite");
+    counter.textContent=String(secondsLeft);
+    const note=document.createElement("div");
+    note.className="wait-note";
+    note.textContent=tr("Please wait a moment…","Vui lòng chờ trong giây lát…");
+    result.append(spinner,heading,message,counter,note);
+  }
+  function showFinalSummary(){
+    clearCountdown();
+    el("questionView").hidden=true;
+    el("review").hidden=true;
+    document.body.classList.remove("review-mode");
+    el("result").classList.remove("waiting-result");
+    el("result").hidden=false;
+    showSummary();
+    const score=scorePack();
+    const accuracy=Math.round(score/50*100);
+    const points=(score*0.2).toFixed(1);
+    const stats=el("result").querySelectorAll(".stat b");
+    if(stats.length>=3){
+      stats[0].textContent=score+"/50";
+      stats[1].textContent=accuracy+"%";
+      stats[2].textContent=points+"/10";
+    }
+    const labels=el("result").querySelectorAll(".stat .small");
+    if(labels.length>=3){
+      labels[0].textContent=tr("Correct answers","Số câu đúng");
+      labels[1].textContent=tr("Accuracy","Tỷ lệ đúng");
+      labels[2].textContent=tr("Points earned","Điểm đạt được");
+    }
+    const note=el("result").querySelector("p");
+    if(note)note.textContent=tr("Each correct answer earns 0.2 points.","Mỗi câu trả lời đúng được 0,2 điểm.");
+    el("summaryActions").hidden=false;
+    setButtonLabels();
+    el("result").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function beginWaiting(){
+    clearCountdown();
     secondsLeft=10;
-    $("summaryActions").hidden=true;
-    $("review").hidden=true;
-    $("questionView").hidden=true;
-    $("result").hidden=false;
-    $("result").classList.add("waiting-result");
-    const paint=()=>{
-      $("result").innerHTML=
-        '<div class="wait-spinner" aria-hidden="true"></div>'+
-        '<h2>'+tr("Your answers have been submitted","Đã hoàn thành bài thi")+'</h2>'+
-        '<p>'+tr("Your result is being prepared. You will be redirected to the summary in","Hệ thống đang tổng hợp kết quả. Bạn sẽ được chuyển đến phần tổng kết sau")+'</p>'+
-        '<div class="wait-count" id="resultCountdown" aria-live="polite">'+secondsLeft+'</div>'+
-        '<div class="wait-note">'+tr("Please wait a moment…","Vui lòng chờ trong giây lát…")+'</div>';
-    };
-    paint();
-    remainingTimer=setInterval(()=>{
+    el("questionView").hidden=true;
+    el("review").hidden=true;
+    el("summaryActions").hidden=true;
+    document.body.classList.remove("review-mode");
+    renderWaiting();
+    countdown=setInterval(()=>{
       secondsLeft=Math.max(0,secondsLeft-1);
-      const counter=$("resultCountdown");
+      const counter=el("resultCountdown");
       if(counter)counter.textContent=String(secondsLeft);
-      if(secondsLeft===0&&remainingTimer!==null){clearInterval(remainingTimer);remainingTimer=null;}
+      if(secondsLeft===0)showFinalSummary();
     },1000);
-    redirectTimer=setTimeout(()=>{
-      redirectTimer=null;
-      if(!state.submitted)return;
-      $("result").classList.remove("waiting-result");
-      $("questionView").hidden=true;
-      showSummary();
-      $("summaryActions").hidden=false;
-      $("result").scrollIntoView({behavior:"smooth",block:"start"});
-      applyLanguage();
-    },10000);
   }
 
-  const originalSubmit=submitPack;
+  const previousSubmit=submitPack;
   submitPack=function(){
     if(state.submitted)return;
-    // The underlying submit handler performs the authoritative 50-question lock check.
-    originalSubmit();
-    if(state.submitted)showWaiting();
+    const locked=Object.keys(state.checked||{}).filter(k=>
+      state.checked[k] && Array.isArray(state.answers[k]) && state.answers[k].length>0
+    ).length;
+    if(locked!==50){
+      alert(tr("Please answer and lock all 50 questions before finishing.","Vui lòng trả lời và chốt đủ 50 câu trước khi hoàn thành."));
+      return;
+    }
+    previousSubmit();
+    if(state.submitted)beginWaiting();
   };
 
-  // Do not let pack navigation or a new attempt leave an old countdown running.
-  const originalSelect=selectPack;
-  selectPack=function(i){clearResultTimers();restoreQuestionView();originalSelect(i);};
-  const originalRestart=restartCurrentPack;
-  restartCurrentPack=function(){clearResultTimers();restoreQuestionView();originalRestart();};
-  const originalBack=backToPacks;
-  backToPacks=function(){clearResultTimers();restoreQuestionView();originalBack();};
+  const previousShowSummary=showSummary;
+  showSummary=function(){
+    previousShowSummary();
+    const score=scorePack();
+    const stats=el("result").querySelectorAll(".stat b");
+    if(stats.length>=3){
+      stats[0].textContent=score+"/50";
+      stats[1].textContent=Math.round(score/50*100)+"%";
+      stats[2].textContent=(score*0.2).toFixed(1)+"/10";
+    }
+    el("summaryActions").hidden=false;
+    setButtonLabels();
+  };
 
-  // The summary actions are independent full-width controls with distinct actions.
-  $("endExam").onclick=function(){
-    clearResultTimers();
-    if(confirm(tr("End this exam and return to the pack list? Your result will remain saved.","Kết thúc bài thi và quay lại danh sách pack? Kết quả vẫn được lưu."))){
+  const previousSelect=selectPack;
+  selectPack=function(i){
+    clearCountdown();
+    restoreExamScreen();
+    previousSelect(i);
+    if(state.submitted){
+      el("questionView").hidden=true;
+      el("result").hidden=false;
+      el("summaryActions").hidden=false;
+      setButtonLabels();
+    }
+  };
+  const previousRestart=restartCurrentPack;
+  restartCurrentPack=function(){
+    clearCountdown();
+    restoreExamScreen();
+    previousRestart();
+    el("questionView").hidden=false;
+    el("result").hidden=true;
+    el("summaryActions").hidden=true;
+    el("review").hidden=true;
+  };
+  const previousBack=backToPacks;
+  backToPacks=function(){
+    clearCountdown();
+    previousBack();
+    restoreExamScreen();
+  };
+
+  el("endExam").onclick=function(){
+    if(!state.submitted)return;
+    if(confirm(tr(
+      "End this exam and return to the pack list? Your result will remain saved.",
+      "Kết thúc bài thi và quay lại danh sách bộ câu hỏi? Kết quả vẫn được lưu."
+    ))){
       backToPacks();
     }
   };
-  $("retryExam").onclick=function(){
-    clearResultTimers();
-    if(confirm(tr("Start this pack again? The current attempt will be cleared.","Làm lại pack này? Lượt làm hiện tại sẽ được xóa."))){
+  el("retryExam").onclick=function(){
+    if(!state.submitted)return;
+    if(confirm(tr(
+      "Start this pack again? The current attempt will be cleared.",
+      "Làm lại bộ câu hỏi này? Lượt làm hiện tại sẽ được xóa."
+    ))){
       restartCurrentPack();
     }
   };
-  $("reviewExam").onclick=function(){
+  el("reviewExam").onclick=function(){
     if(!state.submitted)return;
+    el("result").hidden=true;
+    el("summaryActions").hidden=true;
+    el("review").hidden=false;
     showReview();
-    $("review").hidden=false;
-    $("review").scrollIntoView({behavior:"smooth",block:"start"});
+    let back=el("reviewBackSummary");
+    if(!back){
+      back=document.createElement("button");
+      back.id="reviewBackSummary";
+      back.className="primary";
+      back.type="button";
+      el("review").prepend(back);
+    }
+    back.textContent=tr("Back to summary","Quay lại tổng kết");
+    back.onclick=function(){
+      el("review").hidden=true;
+      document.body.classList.remove("review-mode");
+      el("result").hidden=false;
+      el("summaryActions").hidden=false;
+      el("result").scrollIntoView({behavior:"smooth",block:"start"});
+    };
+    el("review").scrollIntoView({behavior:"smooth",block:"start"});
   };
 
-  // Keep countdown wording consistent with the global language selector.
-  const originalApply=applyLanguage;
+  const previousLanguage=applyLanguage;
   applyLanguage=function(){
-    originalApply();
-    if($("result").classList.contains("waiting-result")){
-      const counter=$("resultCountdown");
-      const value=counter?counter.textContent:String(secondsLeft);
-      $("result").innerHTML=
-        '<div class="wait-spinner" aria-hidden="true"></div>'+
-        '<h2>'+tr("Your answers have been submitted","Đã hoàn thành bài thi")+'</h2>'+
-        '<p>'+tr("Your result is being prepared. You will be redirected to the summary in","Hệ thống đang tổng hợp kết quả. Bạn sẽ được chuyển đến phần tổng kết sau")+'</p>'+
-        '<div class="wait-count" id="resultCountdown" aria-live="polite">'+value+'</div>'+
-        '<div class="wait-note">'+tr("Please wait a moment…","Vui lòng chờ trong giây lát…")+'</div>';
+    previousLanguage();
+    setButtonLabels();
+    if(el("result").classList.contains("waiting-result"))renderWaiting();
+    if(el("result").hidden===false && state.submitted && !el("result").classList.contains("waiting-result")){
+      const labels=el("result").querySelectorAll(".stat .small");
+      if(labels.length>=3){
+        labels[0].textContent=tr("Correct answers","Số câu đúng");
+        labels[1].textContent=tr("Accuracy","Tỷ lệ đúng");
+        labels[2].textContent=tr("Points earned","Điểm đạt được");
+      }
     }
-    $("endExam").textContent=tr("End exam","Kết thúc bài thi");
-    $("retryExam").textContent=tr("Retake exam","Làm lại bài thi");
-    $("reviewExam").textContent=tr("Review exam","Xem lại bài thi");
+    const back=el("reviewBackSummary");
+    if(back)back.textContent=tr("Back to summary","Quay lại tổng kết");
   };
-  $("summaryActions").hidden=true;
+
+  // Restore a submitted attempt directly to its summary after a page reload.
+  if(state.submitted){
+    clearCountdown();
+    el("questionView").hidden=true;
+    el("result").hidden=false;
+    el("summaryActions").hidden=false;
+    showSummary();
+  }else{
+    el("summaryActions").hidden=true;
+  }
+  setButtonLabels();
 })();
 </script>
 

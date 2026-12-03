@@ -126,7 +126,8 @@ function syncRevealControl(){
   const active=document.body.classList.contains("quiz-active");
   // This is a pack-wide mode switch, not a control for only the current question.
   button.disabled=!active;
-  button.toggleAttribute("disabled",!active);
+  if(active) button.removeAttribute("disabled");
+  else button.setAttribute("disabled","");
   button.setAttribute("aria-disabled",String(!active));
   button.setAttribute("aria-pressed",String(state.revealed));
   button.textContent=state.revealed?(isVi()?"Ẩn đáp án":"Hide answers"):(isVi()?"Hiện đáp án":"Reveal answers");
@@ -200,10 +201,11 @@ function updateStats(){
   $("answered").textContent=done+"/50";$("navProgress").textContent=done+"/50 "+tr("answered","đã trả lời");
   $("progressBar").style.width=(done/50*100)+"%";$("progressBar").parentElement.setAttribute("aria-valuenow",String(done));
   $("score").textContent=score===null?"—":(score*.2).toFixed(1)+"/10";
-  $("accuracy").textContent=score===null?"—":(state.submitted?Math.round(score/50*100):Math.round(score/Math.max(locked,1)*100))+"%";
+  $("accuracy").textContent=score===null?"—":(state.submitted?Math.round(score/50*100):(locked?Math.round(score/locked*100):"—"))+(score===null||(!state.submitted&&!locked)?"":"%");
   syncRevealControl();
   // Finish is governed only by completion of all 50 questions, never by reveal mode.
   $("submit").disabled=state.submitted||done!==50;
+  $("submit").hidden=!state.submitted&&done!==50;
 }
 function checkCurrent(){
   if(state.submitted||state.checked[state.index]||!chosen(state.index).length)return;
@@ -212,6 +214,7 @@ function checkCurrent(){
 function showSummary(){
   const score=scorePack(),percent=Math.round(score/50*100),points=(score*.2).toFixed(1),vi=isVi();
   $("questionView").hidden=true;$("review").hidden=true;$("result").hidden=false;$("summaryActions").hidden=false;
+  $("submit").hidden=true;
   $("result").innerHTML='<h2>'+(vi?"Tổng kết bài thi":"Exam summary")+'</h2><div class="stats"><div class="stat"><b>'+score+'/50</b><span class="small">'+(vi?"Số câu đúng":"Correct answers")+'</span></div><div class="stat"><b>'+percent+'%</b><span class="small">'+(vi?"Tỷ lệ trả lời đúng":"Accuracy")+'</span></div><div class="stat"><b>'+points+'/10</b><span class="small">'+(vi?"Điểm đạt được":"Points earned")+'</span></div></div><p>'+(vi?"Mỗi câu đúng được 0,2 điểm.":"Each correct answer earns 0.2 points.")+'</p>';
   updateStats();applyLabels();$("result").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -291,11 +294,11 @@ function init(){
   document.body.classList.toggle("lang-vi",lang==="vi");document.body.classList.toggle("lang-en",lang!=="vi");
   $("packList").addEventListener("click",e=>{const b=e.target.closest("[data-pack]");if(b)selectPack(Number(b.dataset.pack));});
   $("packSelect").addEventListener("change",e=>selectPack(Number(e.target.value)));
-  $("navgrid").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b||state.submitted)return;state.index=Number(b.dataset.q);state.revealed=false;savePackState();renderQuestion();});
+  $("navgrid").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b||state.submitted)return;state.index=Number(b.dataset.q);savePackState();renderQuestion();});
   $("langToggle").addEventListener("click",toggleLanguage);$("revealToggle").addEventListener("click",toggleReveal);
   $("toggleHints").addEventListener("click",()=>{state.hints=!state.hints;renderQuestion();});
-  $("prev").addEventListener("click",()=>{if(state.index>0){state.index--;state.revealed=false;savePackState();renderQuestion();}});
-  $("next").addEventListener("click",()=>{if(state.index<49){state.index++;state.revealed=false;savePackState();renderQuestion();}});
+  $("prev").addEventListener("click",()=>{if(state.index>0){state.index--;savePackState();renderQuestion();}});
+  $("next").addEventListener("click",()=>{if(state.index<49){state.index++;savePackState();renderQuestion();}});
   $("check").addEventListener("click",checkCurrent);$("submit").addEventListener("click",submitPack);
   $("back").addEventListener("click",()=>{if(confirm(tr("Return to the pack list? Progress will be saved.","Quay lại danh sách bộ câu hỏi? Tiến độ sẽ được lưu.")))backToPacks();});
   $("restart").addEventListener("click",()=>{if(confirm(tr("Restart this pack? The current attempt will be cleared.","Làm lại bộ câu hỏi này? Lượt làm hiện tại sẽ bị xóa.")))restartCurrentPack();});

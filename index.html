@@ -1,54 +1,103 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coursera Bilingual Quiz Library | YoshiVN2004</title>
-
-
-
-
-  <link rel="stylesheet" href="./styles.css?v=20261203-2">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6a0dad">
+  <meta name="description" content="550 original bilingual practice questions for UVA Darden Design Thinking and Google Project Management.">
+  <title>Coursera Bilingual Quiz Library | YoshiVN2004</title>
+  <link rel="stylesheet" href="./styles.css?v=20261203-3">
 </head>
-<body>
-<header><h1>Coursera Bilingual Quiz Library</h1><p>550 original practice questions · 11 packs · English + Vietnamese · Single-select and multi-select · Automatic scoring and explanations.</p></header>
-<div class="toolbar"><div class="toolbar-title">Coursera Quiz</div><div class="toolbar-actions"><button class="ghost" id="langToggle" aria-label="Switch language">EN / VI</button><button class="secondary" id="revealToggle" disabled>Reveal answers / Hiện đáp án</button></div></div>
-<main id="appMain">
-<aside class="panel" id="sidebar">
-<div id="packChooser"><h2>Choose a quiz pack / Chọn bộ câu hỏi</h2><label class="small" for="packSelect">Course / Khóa học</label><select id="packSelect"></select><div id="packList" class="pack-list"></div><div class="curriculum"><h3>Course curriculum / Giáo trình</h3><div id="curriculum"></div></div></div>
-<div id="questionNav" hidden><div class="side-actions"><button class="ghost" id="back">← Back / Quay lại</button><button class="secondary" id="restart">Restart Pack / Làm lại</button></div><h3>Questions / Câu hỏi</h3><div class="small" id="navProgress">0/50 completed</div><div id="navgrid" class="navgrid"></div></div>
-</aside>
-<section class="panel" id="quizPanel">
-<div class="topline"><div><span class="pill" id="groupLabel"></span><h2 id="courseTitle">Select a course / Chọn khóa học</h2><div class="small" id="courseMeta"></div></div><button class="ghost" id="toggleHints">Hint / Gợi ý</button></div>
-<div class="stats"><div class="stat"><b id="answered">0/50</b><span class="small">Completed / Hoàn thành</span></div><div class="stat"><b id="score">—</b><span class="small">Score / Điểm</span></div><div class="stat"><b id="accuracy">—</b><span class="small">Accuracy / Tỷ lệ đúng</span></div></div>
-<div class="progress"><i id="progressBar"></i></div>
-<div class="question" id="questionView"><div class="qmeta"><span id="qNumber">Question 1 of 50</span><span id="qType" class="pill">Single-select</span></div>
-<div class="prompt" id="promptEn"></div><div class="viet" id="promptVi"></div><div class="small" id="instruction"></div><div id="options"></div>
-<div class="hint" id="hint" hidden><b>Hint / Gợi ý</b><div id="hintEn"></div><div id="hintVi" class="viet"></div></div><div id="feedback" class="feedback" hidden></div>
-<div class="controls"><button class="secondary" id="prev">← Previous / Trước</button><button class="primary" id="check">Lock answer / Chốt trả lời</button><button class="secondary" id="next">Next / Sau →</button><button class="primary" id="submit" disabled>Finish exam / Hoàn thành bài thi</button></div></div>
-<div id="result" class="feedback summary" hidden></div>
-<div id="review" hidden></div>
-<div class="summary-actions" id="summaryActions" hidden><button class="ghost" id="endExam">End exam / Kết thúc bài thi</button><button class="secondary" id="retryExam">Retake / Làm lại bài thi</button><button class="primary" id="reviewExam">Review / Xem lại bài thi</button></div>
-</section></main>
-<footer>Independent practice resource. Not affiliated with, endorsed by, or reproducing Coursera graded assessments. Questions are original study materials based on published course topics.</footer>
+<body class="lang-en">
+  <header>
+    <h1 id="siteTitle">Coursera Bilingual Quiz Library</h1>
+    <p id="siteDescription">550 original practice questions · 11 packs · English + Vietnamese · Single-select and multi-select · Automatic scoring and explanations.</p>
+  </header>
 
+  <div class="toolbar">
+    <div class="toolbar-title" id="toolbarTitle">Coursera Quiz</div>
+    <div class="toolbar-actions">
+      <button class="ghost" id="langToggle" type="button" aria-label="Switch language">English ✓</button>
+      <button class="secondary" id="revealToggle" type="button" disabled>Reveal answers</button>
+    </div>
+  </div>
 
+  <main id="appMain">
+    <aside class="panel" id="sidebar">
+      <div id="packChooser">
+        <h2 id="packHeading">Choose a quiz pack</h2>
+        <label class="small" id="courseLabel" for="packSelect">Course</label>
+        <select id="packSelect" aria-label="Select a quiz pack"></select>
+        <div id="packList" class="pack-list"></div>
+        <div class="curriculum">
+          <h3 id="curriculumHeading">Course curriculum</h3>
+          <div id="curriculum"></div>
+        </div>
+      </div>
 
+      <div id="questionNav" hidden>
+        <div class="side-actions">
+          <button class="ghost" id="back" type="button">← Back to packs</button>
+          <button class="secondary" id="restart" type="button">Restart Pack</button>
+        </div>
+        <h3 id="questionHeading">Questions</h3>
+        <div class="small" id="navProgress">0/50 answered</div>
+        <div id="navgrid" class="navgrid" aria-label="Question navigation"></div>
+      </div>
+    </aside>
 
+    <section class="panel" id="quizPanel">
+      <div class="topline">
+        <div>
+          <span class="pill" id="groupLabel"></span>
+          <h2 id="courseTitle">Select a course</h2>
+          <div class="small" id="courseMeta"></div>
+        </div>
+        <button class="ghost" id="toggleHints" type="button">Hint</button>
+      </div>
 
+      <div class="stats" aria-live="polite">
+        <div class="stat"><b id="answered">0/50</b><span class="small" id="completedLabel">Answered</span></div>
+        <div class="stat"><b id="score">—</b><span class="small" id="scoreLabel">Score</span></div>
+        <div class="stat"><b id="accuracy">—</b><span class="small" id="accuracyLabel">Accuracy</span></div>
+      </div>
+      <div class="progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="50">
+        <i id="progressBar"></i>
+      </div>
 
+      <div class="question" id="questionView">
+        <div class="qmeta">
+          <span id="qNumber">Question 1 of 50</span>
+          <span id="qType" class="pill">Single-select</span>
+        </div>
+        <div class="prompt" id="prompt"></div>
+        <div class="small" id="instruction"></div>
+        <div id="options"></div>
+        <div class="hint" id="hint" hidden>
+          <b id="hintTitle">Hint</b>
+          <p id="hintText"></p>
+        </div>
+        <div class="feedback" id="feedback" hidden></div>
+        <div class="controls">
+          <button class="secondary" id="prev" type="button">← Previous</button>
+          <button class="primary" id="check" type="button" disabled>Lock answer</button>
+          <button class="secondary" id="next" type="button">Next →</button>
+          <button class="primary" id="submit" type="button" disabled>Finish exam</button>
+        </div>
+        <p class="small" id="saveStatus" role="status" aria-live="polite"></p>
+      </div>
 
+      <div class="feedback summary" id="result" hidden></div>
+      <div id="review" hidden></div>
+      <div class="summary-actions" id="summaryActions" hidden>
+        <button class="ghost" id="endExam" type="button">End exam</button>
+        <button class="secondary" id="retryExam" type="button">Retake exam</button>
+        <button class="primary" id="reviewExam" type="button">Review answers</button>
+      </div>
+    </section>
+  </main>
 
-
-
-
-
-
-
-
-
-
-
-
-
-  <script src="./app.js?v=20261203-2" defer></script>
-</body></html>
+  <footer id="footerNotice">Independent practice resource. Not affiliated with, endorsed by, or reproducing Coursera graded assessments. Questions are original study materials based on published course topics.</footer>
+  <script src="./app.js?v=20261203-3" defer></script>
+</body>
+</html>

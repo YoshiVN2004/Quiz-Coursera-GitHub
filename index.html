@@ -610,4 +610,43 @@ renderPackList();renderCourse();applyLanguage();
   updateLabel();
 })();
 </script>
+
+<script id="quiz-reveal-fix-v5">
+(function(){
+  // Reveal is controlled per question: locking one question is enough.
+  const button=$("revealToggle");
+  if(!button)return;
+  const refreshReveal=()=>{
+    const canReveal=!!state.submitted||!!state.checked[state.index];
+    button.disabled=!canReveal;
+    const vi=document.body.classList.contains("lang-vi");
+    button.textContent=state.revealed?(vi?"Ẩn đáp án":"Hide answers"):(vi?"Hiện đáp án":"Reveal answers");
+    button.title=canReveal
+      ?(vi?"Hiện hoặc ẩn đáp án và giải thích của câu đã chốt":"Show or hide the answer and explanation for this locked question")
+      :(vi?"Hãy chốt câu trả lời của câu hiện tại để xem đáp án":"Lock this question to reveal its answer");
+  };
+  const oldRenderQuestion=renderQuestion;
+  renderQuestion=function(){
+    oldRenderQuestion();
+    refreshReveal();
+  };
+  const oldApplyLanguage=applyLanguage;
+  applyLanguage=function(){
+    oldApplyLanguage();
+    refreshReveal();
+  };
+  button.onclick=function(){
+    if(!state.submitted&&!state.checked[state.index])return;
+    state.revealed=!state.revealed;
+    renderQuestion();
+  };
+  const oldUpdateStats=updateStats;
+  updateStats=function(){
+    oldUpdateStats();
+    refreshReveal();
+  };
+  refreshReveal();
+})();
+</script>
+
 </body></html>

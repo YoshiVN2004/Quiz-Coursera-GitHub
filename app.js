@@ -7,8 +7,18 @@ const $=id=>document.getElementById(id);
 const isVi=()=>document.body.classList.contains("lang-vi");
 const tr=(en,vi)=>isVi()?vi:en;
 function parseStore(raw){try{const v=JSON.parse(raw||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:null;}catch(_){return null;}}
-function readStore(){try{return parseStore(localStorage.getItem(STORAGE_KEY))||parseStore(localStorage.getItem(BACKUP_KEY))||{};}catch(_){return {};}}
+function readStore(){
+  try{
+    const primary=parseStore(localStorage.getItem(STORAGE_KEY))||{},backup=parseStore(localStorage.getItem(BACKUP_KEY))||{},merged={...primary};
+    for(const [key,value] of Object.entries(backup)){
+      const a=merged[key],ta=Date.parse(a?.savedAt||"")||0,tb=Date.parse(value?.savedAt||"")||0;
+      if(!a||tb>ta)merged[key]=value;
+    }
+    return merged;
+  }catch(_){return {};}
+}
 function savePackState(){
+  if(!document.body.classList.contains("quiz-active"))return;
   try{
     const all=readStore();
     all[state.pack]={schemaVersion:4,index:state.index,answers:state.answers,checked:state.checked,submitted:state.submitted,savedAt:new Date().toISOString()};
@@ -155,7 +165,7 @@ function openReview(){
     article.append(heading,prompt,answer,explanation);review.append(article);
   });
   $("questionView").hidden=true;$("result").hidden=true;$("summaryActions").hidden=true;review.hidden=false;
-  $("result").hidden=true;$("review").scrollIntoView({behavior:"smooth",block:"start"});
+  $("result").hidden=true;applyLabels();$("review").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function closeReview(){state.revealed=false;$("review").hidden=true;$("result").hidden=false;$("summaryActions").hidden=false;applyLabels();}
 function submitPack(){
@@ -169,7 +179,7 @@ function selectPack(i){
   state.index=saved.index;state.answers=saved.answers;state.checked=saved.checked;state.submitted=saved.submitted;state.hints=false;state.revealed=false;
   document.body.classList.add("quiz-active");$("questionNav").hidden=false;
   $("questionView").hidden=false;$("result").hidden=true;$("review").hidden=true;$("summaryActions").hidden=true;
-  renderPackList();renderCourse();renderQuestion();
+  renderPackList();renderCourse();renderNav();renderQuestion();
   if(state.submitted)showSummary();
   window.scrollTo({top:0,behavior:"smooth"});
 }

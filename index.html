@@ -649,4 +649,38 @@ renderPackList();renderCourse();applyLanguage();
 })();
 </script>
 
+
+<script id="quiz-reveal-fix-v6">
+(function(){
+  const btn=$("revealToggle");
+  if(!btn)return;
+  const sync=()=>{
+    const active=document.body.classList.contains("quiz-active");
+    btn.disabled=!active;
+    const vi=document.body.classList.contains("lang-vi");
+    btn.textContent=state.revealed?(vi?"Ẩn đáp án":"Hide answers"):(vi?"Hiện đáp án":"Reveal answers");
+    btn.setAttribute("aria-disabled",String(!active));
+  };
+  const baseRender=renderQuestion;
+  renderQuestion=function(){baseRender();sync();};
+  const baseStats=updateStats;
+  updateStats=function(){baseStats();sync();};
+  const baseLanguage=applyLanguage;
+  applyLanguage=function(){baseLanguage();sync();};
+  const baseSelect=selectPack;
+  selectPack=function(i){baseSelect(i);sync();};
+  const baseBack=backToPacks;
+  backToPacks=function(){baseBack();sync();};
+  btn.onclick=function(){
+    if(!document.body.classList.contains("quiz-active"))return;
+    // Reveal the current question immediately; revealing also locks it to prevent changing an exposed answer.
+    if(!state.checked[state.index])state.checked[state.index]=true;
+    state.revealed=!state.revealed;
+    savePackState();
+    renderQuestion();
+  };
+  sync();
+})();
+</script>
+
 </body></html>

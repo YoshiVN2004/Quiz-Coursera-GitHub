@@ -172,7 +172,7 @@ function renderPackList(){
 function renderCourse(){
   const c=courses[state.pack];
   $("groupLabel").textContent=c.group;$("courseTitle").textContent=c.title;
-  $("courseMeta").textContent=tr("50 questions · 40 single-select · 10 multi-select · English / Vietnamese","50 câu hỏi · 40 câu chọn một · 10 câu chọn nhiều · Tiếng Anh / Tiếng Việt");
+  $("courseMeta").textContent=tr("50 questions · 40 single-select · 10 multi-select (2 correct each) · English / Vietnamese","50 câu hỏi · 40 câu chọn một · 10 câu chọn nhiều (mỗi câu có 2 đáp án đúng) · Tiếng Anh / Tiếng Việt");
   $("curriculum").innerHTML=c.modules.map((m,i)=>'<details '+(i===0?"open":"")+'><summary>'+m+'</summary><ul><li>'+tr("Concept review and application","Ôn tập khái niệm và vận dụng")+'</li><li>'+tr("Scenario-based practice","Luyện tập qua tình huống")+'</li></ul></details>').join("");
 }
 function isCurrentQuestionLocked(){
@@ -201,7 +201,7 @@ function applyLabels(){
   $("packHeading").textContent=vi?"Chọn bộ câu hỏi":"Choose a quiz pack";
   $("courseLabel").textContent=vi?"Khóa học":"Course";
   $("questionHeading").textContent=vi?"Câu hỏi":"Questions";
-  $("completedLabel").textContent=vi?"Đã trả lời":"Answered";
+  $("completedLabel").textContent=vi?"Đã chốt":"Locked";
   $("scoreLabel").textContent=vi?"Điểm":"Score";
   $("accuracyLabel").textContent=vi?"Tỷ lệ đúng":"Accuracy";
   $("hintTitle").textContent=vi?"Gợi ý":"Hint";
@@ -216,7 +216,7 @@ function applyLabels(){
   $("retryExam").textContent=vi?"Làm lại bài thi":"Retake exam";
   $("reviewExam").textContent=vi?"Xem lại bài thi":"Review answers";
   const reviewBack=$("reviewBackSummary");if(reviewBack)reviewBack.textContent=vi?"← Quay lại tổng kết":"← Back to summary";
-  $("navProgress").textContent=answeredCount()+"/50 "+(vi?"đã trả lời":"answered");
+  $("navProgress").textContent=answeredCount()+"/50 "+(vi?"đã chốt":"locked");
   syncRevealControl();
 }
 function renderQuestion(){
@@ -255,7 +255,7 @@ function updateStats(){
   const done=answeredCount(),locked=Object.values(state.checked).filter(Boolean).length;
   const showLive=state.revealed&&!state.submitted;
   const score=(state.submitted||showLive)?scorePack():null;
-  $("answered").textContent=done+"/50";$("navProgress").textContent=done+"/50 "+tr("answered","đã trả lời");
+  $("answered").textContent=done+"/50";$("navProgress").textContent=done+"/50 "+tr("locked","đã chốt");
   $("progressBar").style.width=(done/50*100)+"%";$("progressBar").parentElement.setAttribute("aria-valuenow",String(done));
   $("score").textContent=score===null?"—":(score*.2).toFixed(1)+"/10";
   $("accuracy").textContent=score===null?"—":(state.submitted?Math.round(score/50*100):(locked?Math.round(score/locked*100):"—"))+(score===null||(!state.submitted&&!locked)?"":"%");

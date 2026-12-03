@@ -106,7 +106,7 @@ function renderPackList(){
  document.querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>selectPack(+b.dataset.pack));
  $("packSelect").onchange=e=>selectPack(+e.target.value);
 }
-function selectPack(i){state.pack=i;state.index=0;state.answers={};state.checked={};state.submitted=false;renderPackList();renderCourse();renderQuestion();}
+function selectPack(i){state.pack=i;state.index=0;state.answers={};state.checked={};state.submitted=false;$("result").hidden=true;renderPackList();renderCourse();renderQuestion();}
 function renderCourse(){
  const c=courses[state.pack];$("groupLabel").textContent=c.group;$("courseTitle").textContent=c.title;$("courseMeta").textContent="50 questions · 40 single-select + 10 multi-select · English / Vietnamese";
  $("curriculum").innerHTML=c.modules.map((m,i)=>'<details '+(i===0?'open':'')+'><summary>'+m+'</summary><ul><li>Concept review and application / Ôn tập và vận dụng</li><li>Scenario-based practice / Câu hỏi tình huống</li></ul></details>').join("");

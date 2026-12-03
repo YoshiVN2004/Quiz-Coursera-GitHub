@@ -60,6 +60,11 @@ function renderCourse(){
 }
 function applyLabels(){
   const vi=isVi();
+  $("siteTitle").textContent=vi?"Thư viện câu hỏi Coursera song ngữ":"Coursera Bilingual Quiz Library";
+  $("siteDescription").textContent=vi?"550 câu hỏi luyện tập tự biên soạn · 11 bộ câu hỏi · Tiếng Việt + English · Chọn một và chọn nhiều đáp án · Tự động chấm điểm và giải thích.":"550 original practice questions · 11 packs · English + Vietnamese · Single-select and multi-select · Automatic scoring and explanations.";
+  $("toolbarTitle").textContent=vi?"Thư viện trắc nghiệm Coursera":"Coursera Quiz";
+  $("footerNotice").textContent=vi?"Tài liệu luyện tập độc lập, không liên kết, không được Coursera xác nhận và không sao chép bài đánh giá có chấm điểm của Coursera. Câu hỏi được biên soạn dựa trên các chủ đề khóa học đã công bố.":"Independent practice resource. Not affiliated with, endorsed by, or reproducing Coursera graded assessments. Questions are original study materials based on published course topics.";
+  $("curriculumHeading").textContent=vi?"Giáo trình khóa học":"Course curriculum";
   $("langToggle").textContent=vi?"Tiếng Việt ✓":"English ✓";
   $("langToggle").setAttribute("aria-label",vi?"Chuyển sang tiếng Anh":"Switch to Vietnamese");
   $("packHeading").textContent=vi?"Chọn bộ câu hỏi":"Choose a quiz pack";
@@ -79,6 +84,7 @@ function applyLabels(){
   $("endExam").textContent=vi?"Kết thúc bài thi":"End exam";
   $("retryExam").textContent=vi?"Làm lại bài thi":"Retake exam";
   $("reviewExam").textContent=vi?"Xem lại bài thi":"Review answers";
+  const reviewBack=$("reviewBackSummary");if(reviewBack)reviewBack.textContent=vi?"← Quay lại tổng kết":"← Back to summary";
   $("navProgress").textContent=answeredCount()+"/50 "+(vi?"đã trả lời":"answered");
   $("revealToggle").textContent=state.revealed?(vi?"Ẩn đáp án":"Hide answers"):(vi?"Hiện đáp án":"Reveal answers");
 }
@@ -117,10 +123,10 @@ function renderNav(){
 function updateStats(){
   const done=answeredCount(),score=state.submitted?scorePack():null;
   $("answered").textContent=done+"/50";$("navProgress").textContent=done+"/50 "+tr("answered","đã trả lời");
-  $("progressBar").style.width=(done/50*100)+"%";
+  $("progressBar").style.width=(done/50*100)+"%";$("progressBar").parentElement.setAttribute("aria-valuenow",String(done));
   $("score").textContent=score===null?"—":(score*.2).toFixed(1)+"/10";
   $("accuracy").textContent=score===null?"—":Math.round(score/50*100)+"%";
-  $("revealToggle").disabled=!(state.submitted||!!state.checked[state.index]);
+  $("revealToggle").disabled=!(document.body.classList.contains("quiz-active")&&(state.submitted||!!state.checked[state.index]));
   $("submit").disabled=state.submitted||done!==50;
 }
 function checkCurrent(){
@@ -135,6 +141,7 @@ function showSummary(){
 }
 function openReview(){
   if(!state.submitted)return;
+  state.revealed=true;
   const vi=isVi(),review=$("review");review.replaceChildren();
   const back=document.createElement("button");back.id="reviewBackSummary";back.type="button";back.className="secondary";back.textContent=vi?"← Quay lại tổng kết":"← Back to summary";back.addEventListener("click",closeReview);review.append(back);
   questionBanks[state.pack].forEach((q,i)=>{

@@ -1020,10 +1020,7 @@ renderPackList();renderCourse();applyLanguage();
   const originalSubmit=submitPack;
   submitPack=function(){
     if(state.submitted)return;
-    if(completed()!==50){
-      alert(tr("Please answer and lock all 50 questions before finishing.","Vui lòng trả lời và chốt đủ 50 câu trước khi hoàn thành."));
-      return;
-    }
+    // The underlying submit handler performs the authoritative 50-question lock check.
     originalSubmit();
     if(state.submitted)showWaiting();
   };

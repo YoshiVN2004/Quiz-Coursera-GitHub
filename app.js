@@ -106,7 +106,7 @@ function validateQuestionBank(){
 validateQuestionBank();
 function chosen(i){return state.answers[i]||[];}
 function answeredCount(){return Object.values(state.answers).filter(v=>Array.isArray(v)&&v.length>0).length;}
-function scorePack(){return questionBanks[state.pack].reduce((s,q,i)=>s+(chosen(i).slice().sort((a,b)=>a-b).join(",")===q.correct.slice().sort((a,b)=>a-b).join(",")?1:0),0);}
+function scorePack(){return questionBanks[state.pack].reduce((s,q,i)=>s+(state.checked[i]&&chosen(i).slice().sort((a,b)=>a-b).join(",")===q.correct.slice().sort((a,b)=>a-b).join(",")?1:0),0);}
 function renderPackList(){
   $("packSelect").innerHTML=courses.map((c,i)=>'<option value="'+i+'">'+(i+1)+". "+c.title+"</option>").join("");
   $("packList").innerHTML=courses.map((c,i)=>'<button type="button" class="pack-btn '+(i===state.pack?"active":"")+'" data-pack="'+i+'"><b>'+(i+1)+". "+c.title+'</b><span class="pack-meta">'+tr("50 questions","50 câu hỏi")+" · "+c.group+"</span></button>").join("");
@@ -124,11 +124,11 @@ function isCurrentQuestionLocked(){
 function syncRevealControl(){
   const button=$("revealToggle");
   const active=document.body.classList.contains("quiz-active");
-  const available=active&&(state.submitted||isCurrentQuestionLocked());
-  // Keep the control's native disabled state synchronized after every render/lock.
-  button.disabled=!available;
-  button.toggleAttribute("disabled",!available);
-  button.setAttribute("aria-disabled",String(!available));
+  // This is a pack-wide mode switch, not a control for only the current question.
+  button.disabled=!active;
+  button.toggleAttribute("disabled",!active);
+  button.setAttribute("aria-disabled",String(!active));
+  button.setAttribute("aria-pressed",String(state.revealed));
   button.textContent=state.revealed?(isVi()?"Ẩn đáp án":"Hide answers"):(isVi()?"Hiện đáp án":"Reveal answers");
 }
 function applyLabels(){
@@ -194,17 +194,20 @@ function renderNav(){
   $("navgrid").innerHTML=questionBanks[state.pack].map((q,i)=>'<button type="button" class="'+(i===state.index?"current ":"")+(chosen(i).length?"answered ":"")+(state.checked[i]?"locked":"")+'" data-q="'+i+'" aria-label="'+tr("Question ","Câu hỏi ")+(i+1)+'">'+(i+1)+'</button>').join("");
 }
 function updateStats(){
-  const done=answeredCount(),score=state.submitted?scorePack():null;
+  const done=answeredCount(),locked=Object.values(state.checked).filter(Boolean).length;
+  const showLive=state.revealed&&!state.submitted;
+  const score=(state.submitted||showLive)?scorePack():null;
   $("answered").textContent=done+"/50";$("navProgress").textContent=done+"/50 "+tr("answered","đã trả lời");
   $("progressBar").style.width=(done/50*100)+"%";$("progressBar").parentElement.setAttribute("aria-valuenow",String(done));
   $("score").textContent=score===null?"—":(score*.2).toFixed(1)+"/10";
-  $("accuracy").textContent=score===null?"—":Math.round(score/50*100)+"%";
+  $("accuracy").textContent=score===null?"—":(state.submitted?Math.round(score/50*100):Math.round(score/Math.max(locked,1)*100))+"%";
   syncRevealControl();
+  // Finish is governed only by completion of all 50 questions, never by reveal mode.
   $("submit").disabled=state.submitted||done!==50;
 }
 function checkCurrent(){
   if(state.submitted||state.checked[state.index]||!chosen(state.index).length)return;
-  state.checked[state.index]=true;state.revealed=false;savePackState();renderQuestion();
+  state.checked[state.index]=true;savePackState();renderQuestion();
 }
 function showSummary(){
   const score=scorePack(),percent=Math.round(score/50*100),points=(score*.2).toFixed(1),vi=isVi();
@@ -260,13 +263,14 @@ function restartCurrentPack(){
 }
 function toggleReveal(){
   if(!document.body.classList.contains("quiz-active"))return;
-  if(!state.submitted&&!isCurrentQuestionLocked())return;
+  state.revealed=!state.revealed;
   if(state.submitted){
-    if(state.revealed)closeReview();
-    else openReview();
-  }else if(isCurrentQuestionLocked()){
-    state.revealed=!state.revealed;
+    if(state.revealed)openReview();
+    else closeReview();
+  }else{
+    // The selected mode applies to every locked question in this pack.
     renderQuestion();
+    updateStats();
   }
   syncRevealControl();
 }

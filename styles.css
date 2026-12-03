@@ -252,3 +252,7 @@ button:focus-visible,.option:focus-within{outline:3px solid #c7a5e7;outline-offs
  #result.waiting-result { min-height:200px; padding:22px 12px; }
 }
 @media(prefers-reduced-motion:reduce) { #result .wait-spinner { animation:none; } }
+
+/* Presentation rules moved out of index.html */
+#courseTitle{margin:7px 0 0}
+#hintVi{margin:4px 0 0}

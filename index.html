@@ -27,6 +27,50 @@ body.review-mode #questionView{display:none}body:not(.quiz-active) #sidebar{posi
 @media(max-width:900px){main,body.quiz-active main{grid-template-columns:1fr;margin-top:12px}aside{position:static;max-height:none}body.quiz-active #sidebar{order:2}body.quiz-active #quizPanel{order:1}.pack-list{grid-template-columns:repeat(2,minmax(0,1fr))}body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(10,minmax(0,1fr))}body.quiz-active #questionNav{display:block}}
 @media(max-width:520px){header{padding:18px 14px}header h1{font-size:23px}.toolbar{padding:0 10px}.toolbar-title{display:none}.toolbar-actions{width:100%;justify-content:flex-end}.toolbar-actions button{font-size:12px;padding:9px 10px}main,body.quiz-active main{padding:0 10px 28px;gap:10px}.panel{padding:13px;border-radius:13px}.pack-list{grid-template-columns:1fr;gap:7px}.pack-btn{min-height:0;padding:10px}.prompt{font-size:17px;line-height:1.4}.option{gap:9px;padding:11px;margin:8px 0}.controls{gap:7px}.controls button{min-height:44px;font-size:13px}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stat{padding:8px}.stat b{font-size:17px}body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.navgrid button{min-height:39px;font-size:12px}.side-actions button{flex:1;font-size:12px;padding:9px 8px}.summary-actions button{font-size:12px;padding:10px 8px}.topline{align-items:flex-start}.topline>button{white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Responsive and accessibility refinements */
+html{scroll-behavior:smooth}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #c7a5e7;outline-offset:2px}
+.toolbar{position:relative}
+.toolbar-actions{margin-left:auto}
+.pack-btn{overflow-wrap:anywhere}
+#questionNav{min-width:0}
+#questionNav .navgrid button{min-height:36px}
+#questionNav .navgrid button:focus-visible{outline-offset:1px}
+#review{min-width:0}
+.review-item p{overflow-wrap:anywhere}
+#result .stats{margin-bottom:8px}
+#result{scroll-margin-top:16px}
+#questionView{scroll-margin-top:16px}
+@media(min-width:901px){
+ body:not(.quiz-active) main{display:block}
+ body.quiz-active main{grid-template-columns:minmax(250px,280px) minmax(0,1fr)}
+ body.quiz-active #sidebar{max-height:calc(100vh - 24px)}
+ .pack-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .toolbar{max-width:1440px}
+}
+@media(max-width:900px){
+ body.quiz-active #sidebar{display:contents}
+ body.quiz-active #questionNav{order:0;position:static;max-height:none;padding:12px;background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 4px 16px #24103b08}
+ body.quiz-active #quizPanel{order:1}
+ body.quiz-active main{display:flex;flex-direction:column}
+ body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(10,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ .toolbar{align-items:center}
+ .toolbar-actions{justify-content:flex-end}
+ .pack-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pack-btn{font-size:12px;min-height:84px}
+ body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ body.quiz-active #questionNav{padding:10px}
+ #questionNav .navgrid button{min-height:40px}
+ #questionNav .side-actions button{min-height:40px}
+ #quizPanel .controls button{min-width:calc(50% - 6px)}
+ #quizPanel #submit{flex-basis:100%}
+ .summary-actions{display:grid;grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
 </style></head>
 <body>
 <header><h1>Coursera Bilingual Quiz Library</h1><p>550 original practice questions · 11 packs · English + Vietnamese · Single-select and multi-select · Automatic scoring and explanations.</p></header>
@@ -91,4 +135,200 @@ function showReview(){if(!state.submitted)return;document.body.classList.add("re
 function endExam(){backToPacks();}
 $("check").onclick=checkCurrent;$("prev").onclick=()=>{state.index--;state.revealed=false;savePackState();renderQuestion();};$("next").onclick=()=>{state.index++;state.revealed=false;savePackState();renderQuestion();};$("submit").onclick=submitPack;$("restart").onclick=()=>{if(confirm("Restart this pack? / Làm lại bộ câu hỏi?"))restartCurrentPack();};$("back").onclick=()=>{if(confirm("Leave this pack? Your progress will be cleared. / Quay lại? Tiến độ hiện tại sẽ bị xóa."))backToPacks();};$("toggleHints").onclick=()=>{state.hints=!state.hints;renderQuestion();};$("langToggle").onclick=()=>{document.body.classList.toggle("lang-en");document.body.classList.toggle("lang-vi");applyLanguage();};function applyLanguage(){$("langToggle").textContent=document.body.classList.contains("lang-vi")?"VI / EN":"EN / VI";} $("revealToggle").onclick=()=>{if(state.submitted||Object.values(state.checked).some(Boolean)){state.revealed=!state.revealed;$("revealToggle").textContent=state.revealed?"Hide answers / Ẩn đáp án":"Reveal answers / Hiện đáp án";renderQuestion();}};$("endExam").onclick=endExam;$("retryExam").onclick=()=>restartCurrentPack();$("reviewExam").onclick=showReview;
 renderPackList();renderCourse();applyLanguage();
+</script><script>
+
+/* Language, recovery, and content-integrity layer */
+(function(){
+  const BACKUP_KEY = STORAGE_KEY + "-backup";
+  const originalRenderQuestion = renderQuestion;
+  const originalRenderCourse = renderCourse;
+  const originalShowReview = showReview;
+
+  function safeParse(value){try{return value?JSON.parse(value):{};}catch(_){return null;}}
+  readStore = function(){
+    try{
+      const primary=safeParse(localStorage.getItem(STORAGE_KEY));
+      if(primary && typeof primary==="object") return primary;
+      const backup=safeParse(localStorage.getItem(BACKUP_KEY));
+      return backup && typeof backup==="object" ? backup : {};
+    }catch(_){return {};}
+  };
+  savePackState = function(){
+    try{
+      const all=readStore();
+      all[state.pack]={index:state.index,answers:state.answers,checked:state.checked,submitted:state.submitted,savedAt:new Date().toISOString(),schemaVersion:3};
+      const serialized=JSON.stringify(all);
+      localStorage.setItem(BACKUP_KEY,serialized);
+      localStorage.setItem(STORAGE_KEY,serialized);
+      const status=$("saveStatus");
+      if(status) status.textContent=currentLanguage()==="vi"?"Đã lưu tiến độ trên thiết bị này":"Progress saved on this device";
+    }catch(e){
+      const status=$("saveStatus");
+      if(status) status.textContent=currentLanguage()==="vi"?"Không thể lưu — hãy kiểm tra dung lượng trình duyệt":"Could not save — check browser storage";
+      console.warn("Quiz progress could not be saved.",e);
+    }
+  };
+  loadPackState = function(i){
+    const p=readStore()[i]||{}, validAnswers={}, validChecked={};
+    Object.entries(p.answers||{}).forEach(([key,value])=>{
+      const n=Number(key),q=questionBanks[i]&&questionBanks[i][n];
+      if(!q||!Array.isArray(value)) return;
+      const clean=[...new Set(value.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<q.options.length))].sort((a,b)=>a-b);
+      if(clean.length && (q.type==="single"?clean.length===1:clean.length<=q.options.length)) validAnswers[n]=clean;
+    });
+    Object.keys(p.checked||{}).forEach(key=>{
+      const n=Number(key);
+      if(questionBanks[i]&&questionBanks[i][n]&&validAnswers[n]) validChecked[n]=true;
+    });
+    const complete=Object.keys(validAnswers).length===50;
+    const submitted=!!p.submitted&&complete;
+    if(submitted) for(let n=0;n<50;n++) validChecked[n]=true;
+    return {index:Number.isInteger(p.index)&&p.index>=0&&p.index<50?p.index:0,answers:validAnswers,checked:validChecked,submitted};
+  };
+
+  function currentLanguage(){return document.body.classList.contains("lang-vi")?"vi":"en";}
+  const labels={
+    en:{
+      title:"Coursera Bilingual Quiz Library",
+      subtitle:"550 original practice questions · 11 packs · English + Vietnamese · Single-select and multi-select · Automatic scoring and explanations.",
+      toolbar:"Coursera Quiz",choose:"Choose a quiz pack",course:"Course",curriculum:"Course curriculum",
+      questions:"Questions",back:"← Back",restart:"Restart Pack",hint:"Hint",completed:"Completed",
+      score:"Score",accuracy:"Accuracy",previous:"← Previous",next:"Next →",lock:"Lock answer",
+      locked:"Answer locked",finish:"Finish exam",summary:"Exam summary",correct:"Correct",
+      points:"Points earned",each:"Each correct answer earns 0.2 points.",
+      end:"End exam",retake:"Retake exam",review:"Review exam",saved:"Progress saved on this device",
+      selectOne:"Select one answer.",selectAll:"Select all correct answers.",
+      single:"Single-select · choose one",multi:"Multi-select · choose all that apply",
+      leave:"Return to pack list? Your saved progress will be kept.",
+      restartConfirm:"Restart this pack? All saved answers in this pack will be cleared.",
+      correctAnswer:"Correct answer",yourAnswer:"Your answer",notAnswered:"Not answered"
+    },
+    vi:{
+      title:"Thư viện câu hỏi Coursera song ngữ",
+      subtitle:"550 câu hỏi luyện tập · 11 bộ · Tiếng Anh + Tiếng Việt · Một hoặc nhiều đáp án đúng · Tự động chấm điểm và giải thích.",
+      toolbar:"Trắc nghiệm Coursera",choose:"Chọn bộ câu hỏi",course:"Khóa học",curriculum:"Giáo trình khóa học",
+      questions:"Câu hỏi",back:"← Quay lại",restart:"Làm lại bộ câu hỏi",hint:"Gợi ý",completed:"Đã hoàn thành",
+      score:"Điểm",accuracy:"Tỷ lệ đúng",previous:"← Câu trước",next:"Câu sau →",lock:"Chốt trả lời",
+      locked:"Đã chốt đáp án",finish:"Hoàn thành bài thi",summary:"Tổng kết bài thi",correct:"Số câu đúng",
+      points:"Điểm đạt được",each:"Mỗi câu trả lời đúng được 0,2 điểm.",
+      end:"Kết thúc bài thi",retake:"Làm lại bài thi",review:"Xem lại bài thi",saved:"Đã lưu tiến độ trên thiết bị này",
+      selectOne:"Chọn một đáp án.",selectAll:"Chọn tất cả đáp án đúng.",
+      single:"Một đáp án đúng",multi:"Nhiều đáp án đúng",
+      leave:"Quay lại danh sách bộ câu hỏi? Tiến độ đã lưu sẽ được giữ nguyên.",
+      restartConfirm:"Làm lại bộ câu hỏi này? Toàn bộ câu trả lời đã lưu của bộ này sẽ bị xóa.",
+      correctAnswer:"Đáp án đúng",yourAnswer:"Câu trả lời của bạn",notAnswered:"Chưa trả lời"
+    }
+  };
+  function setText(id,value){const el=$(id);if(el)el.textContent=value;}
+  applyLanguage=function(){
+    const lang=currentLanguage(),t=labels[lang];
+    document.documentElement.lang=lang;
+    setText("langToggle",lang==="vi"?"VI / EN":"EN / VI");
+    const h=document.querySelector("header h1");if(h)h.textContent=t.title;
+    const p=document.querySelector("header p");if(p)p.textContent=t.subtitle;
+    setText("toolbarTitle",t.toolbar);
+    const chooser=document.querySelector("#packChooser h2");if(chooser)chooser.textContent=t.choose;
+    const courseLabel=document.querySelector('label[for="packSelect"]');if(courseLabel)courseLabel.textContent=t.course;
+    const curriculum=document.querySelector("#packChooser .curriculum h3");if(curriculum)curriculum.textContent=t.curriculum;
+    const navTitle=$("#questionNav h3");if(navTitle)navTitle.textContent=t.questions;
+    setText("back",t.back);setText("restart",t.restart);setText("toggleHints",t.hint);
+    const statLabels=document.querySelectorAll("#quizPanel .stats .stat .small");
+    if(statLabels.length>=3){statLabels[0].textContent=t.completed;statLabels[1].textContent=t.score;statLabels[2].textContent=t.accuracy;}
+    setText("prev",t.previous);setText("next",t.next);
+    setText("check",state.checked[state.index]?t.locked:t.lock);
+    setText("submit",t.finish);setText("endExam",t.end);setText("retryExam",t.retake);setText("reviewExam",t.review);
+    const resultTitle=$("#result h2");if(resultTitle)resultTitle.textContent=t.summary;
+    const hintTitle=$("#hint b");if(hintTitle)hintTitle.textContent=t.hint;
+    const q=questionBanks[state.pack]&&questionBanks[state.pack][state.index];
+    if(q){setText("qType",lang==="vi"?(q.type==="multi"?t.multi:t.single):(q.type==="multi"?t.multi:t.single));setText("instruction",q.type==="multi"?t.selectAll:t.selectOne);}
+    const resultStats=$("#result .stats");
+    if(resultStats){const spans=resultStats.querySelectorAll(".small");if(spans.length>=3){spans[0].textContent=t.correct;spans[1].textContent=t.accuracy;spans[2].textContent=t.points;}}
+    const resultP=$("#result>p");if(resultP)resultP.textContent=t.each;
+    const saveStatus=$("#saveStatus");if(saveStatus&&!saveStatus.textContent)saveStatus.textContent=t.saved;
+    const reveal=$("#revealToggle");if(reveal)reveal.textContent=state.revealed?(lang==="vi"?"Ẩn đáp án":"Hide answers"):(lang==="vi"?"Hiện đáp án":"Reveal answers");
+  };
+  renderQuestion=function(){originalRenderQuestion();applyLanguage();};
+  renderCourse=function(){originalRenderCourse();applyLanguage();};
+  showReview=function(){
+    originalShowReview();
+    const lang=currentLanguage(),t=labels[lang];
+    document.querySelectorAll("#review .review-item").forEach(item=>{
+      const p=item.querySelectorAll("p");
+      if(p.length>=3){
+        const answerLine=p[2];
+        answerLine.innerHTML=answerLine.innerHTML.replace("Your answer / Bạn chọn:",t.yourAnswer+":").replace("Correct / Đáp án đúng:",t.correctAnswer+":");
+      }
+    });
+    applyLanguage();
+  };
+
+  // Make the language preference persistent and initialize the whole interface in English.
+  try{
+    const lang=localStorage.getItem(STORAGE_KEY+"-language");
+    document.body.classList.remove("lang-en","lang-vi");
+    document.body.classList.add(lang==="vi"?"lang-vi":"lang-en");
+  }catch(_){document.body.classList.add("lang-en");}
+  const oldLangClick=$("langToggle").onclick;
+  $("langToggle").onclick=function(){
+    const next=currentLanguage()==="vi"?"en":"vi";
+    document.body.classList.remove("lang-en","lang-vi");
+    document.body.classList.add(next==="vi"?"lang-vi":"lang-en");
+    try{localStorage.setItem(STORAGE_KEY+"-language",next);}catch(_){}
+    applyLanguage();
+  };
+
+  // Add a visible save indicator without changing the existing quiz layout.
+  const progressLabel=document.createElement("div");
+  progressLabel.id="saveStatus";progressLabel.className="small";progressLabel.setAttribute("role","status");
+  const progress=$("progressBar").parentElement;
+  progress.insertAdjacentElement("afterend",progressLabel);
+
+  // Validate every generated pack before allowing a learner to start.
+  function auditQuestionBanks(){
+    const errors=[];
+    if(questionBanks.length!==courses.length) errors.push("Course and question-bank counts do not match.");
+    questionBanks.forEach((bank,packIndex)=>{
+      if(!Array.isArray(bank)||bank.length!==50){errors.push("Pack "+(packIndex+1)+" must contain exactly 50 questions.");return;}
+      bank.forEach((q,questionIndex)=>{
+        const label="Pack "+(packIndex+1)+", question "+(questionIndex+1)+": ";
+        if(!q.en||!q.vi||!q.hintEn||!q.hintVi||!q.explainEn||!q.explainVi)errors.push(label+"missing bilingual question, hint, or explanation.");
+        if(!Array.isArray(q.options)||q.options.length!==4)errors.push(label+"must contain exactly four options.");
+        if(!Array.isArray(q.correct)||q.correct.length!==(q.type==="single"?1:2))errors.push(label+"incorrect number of correct answers.");
+        if(q.correct.some(n=>!Number.isInteger(n)||n<0||n>=4)||new Set(q.correct).size!==q.correct.length)errors.push(label+"answer key contains an invalid option index.");
+        if(q.options&&q.options.some(o=>!o.en||!o.vi||!o.whyEn||!o.whyVi))errors.push(label+"an option is missing bilingual text or explanation.");
+      });
+    });
+    return errors;
+  }
+  const integrityErrors=auditQuestionBanks();
+  if(integrityErrors.length){
+    console.error("Quiz content validation failed:",integrityErrors);
+    const warning=document.createElement("div");
+    warning.className="feedback";warning.setAttribute("role","alert");
+    warning.textContent="Quiz content validation failed. Please refresh later; no incomplete pack should be attempted. / Dữ liệu câu hỏi chưa đạt kiểm tra. Vui lòng tải lại sau; không nên làm bộ câu hỏi chưa hoàn chỉnh.";
+    $("appMain").prepend(warning);
+    document.querySelectorAll("[data-pack]").forEach(b=>b.disabled=true);
+  }else{
+    console.info("Quiz content validation passed: "+questionBanks.length+" packs × 50 questions.");
+  }
+
+  // Keep the latest answer state saved when the learner leaves or backgrounds the page.
+  window.addEventListener("pagehide",savePackState);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&document.body.classList.contains("quiz-active"))savePackState();});
+  window.addEventListener("storage",event=>{
+    if(event.key===STORAGE_KEY && document.body.classList.contains("quiz-active")){
+      const fresh=loadPackState(state.pack);
+      if(fresh.submitted||Object.keys(fresh.answers).length>=Object.keys(state.answers).length){
+        state.index=fresh.index;state.answers=fresh.answers;state.checked=fresh.checked;state.submitted=fresh.submitted;
+        renderQuestion();
+      }
+    }
+  });
+
+  // Correct the old confirmation text: leaving a pack preserves its saved progress.
+  $("back").onclick=function(){if(confirm(labels[currentLanguage()].leave))backToPacks();};
+  $("restart").onclick=function(){if(confirm(labels[currentLanguage()].restartConfirm))restartCurrentPack();};
+  applyLanguage();
+})();
+
 </script></body></html>

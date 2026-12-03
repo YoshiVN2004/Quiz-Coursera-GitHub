@@ -153,3 +153,50 @@ footer{padding:0 18px 28px;text-align:center;color:var(--muted);font-size:12px}
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms!important}
 }
+/* 2026-12-03 responsive and accessibility hardening */
+html,body{min-width:320px}
+body{overflow-x:hidden}
+header,main,.toolbar{width:100%}
+.toolbar{position:relative;z-index:5}
+.toolbar-actions{flex-wrap:wrap}
+#langToggle{white-space:nowrap}
+.pack-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pack-btn{height:100%;overflow-wrap:anywhere;word-break:normal}
+#questionView,#quizPanel,#sidebar{min-width:0}
+#progressBar{max-width:100%}
+.option{min-width:0}
+.option span,.prompt,.review-item p{overflow-wrap:anywhere;word-break:normal}
+.navgrid button{min-width:0}
+@media(min-width:901px){
+  body:not(.quiz-active) #appMain{display:block}
+  body:not(.quiz-active) #sidebar{width:100%}
+  body.quiz-active main{grid-template-columns:minmax(230px,270px) minmax(0,1fr)}
+  body.quiz-active #questionNav .navgrid{grid-template-columns:1fr}
+  body.quiz-active #quizPanel{min-width:0}
+}
+@media(max-width:900px){
+  main,body.quiz-active main{display:flex;flex-direction:column}
+  body.quiz-active #sidebar,body.quiz-active #quizPanel{width:100%;max-width:100%}
+  body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(10,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .toolbar{align-items:flex-start;padding:0 9px}
+  .toolbar-title{font-size:13px}
+  .toolbar-actions{margin-left:auto;flex-wrap:nowrap}
+  .toolbar-actions button{font-size:11px;padding:7px 8px}
+  #revealToggle{max-width:42vw;white-space:normal;line-height:1.2}
+  .pack-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .qmeta{align-items:flex-start}
+  .summary-actions{grid-template-columns:1fr}
+  .controls button{min-width:0}
+}
+@media(max-width:360px){
+  .toolbar-title{display:none}
+  .toolbar{justify-content:flex-end}
+  .toolbar-actions{width:100%;justify-content:flex-end}
+  .toolbar-actions button{min-height:38px}
+  .pack-btn{padding:8px}
+  .pack-btn b{font-size:11px}
+  body.quiz-active #questionNav .navgrid button{min-height:36px;font-size:11px}
+}

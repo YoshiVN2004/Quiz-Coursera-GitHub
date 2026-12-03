@@ -7,7 +7,7 @@
 
 
 
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20261203-2">
 </head>
 <body>
 <header><h1>Coursera Bilingual Quiz Library</h1><p>550 original practice questions · 11 packs · English + Vietnamese · Single-select and multi-select · Automatic scoring and explanations.</p></header>
@@ -18,12 +18,12 @@
 <div id="questionNav" hidden><div class="side-actions"><button class="ghost" id="back">← Back / Quay lại</button><button class="secondary" id="restart">Restart Pack / Làm lại</button></div><h3>Questions / Câu hỏi</h3><div class="small" id="navProgress">0/50 completed</div><div id="navgrid" class="navgrid"></div></div>
 </aside>
 <section class="panel" id="quizPanel">
-<div class="topline"><div><span class="pill" id="groupLabel"></span><h2 id="courseTitle" style="margin:7px 0 0">Select a course / Chọn khóa học</h2><div class="small" id="courseMeta"></div></div><button class="ghost" id="toggleHints">Hint / Gợi ý</button></div>
+<div class="topline"><div><span class="pill" id="groupLabel"></span><h2 id="courseTitle">Select a course / Chọn khóa học</h2><div class="small" id="courseMeta"></div></div><button class="ghost" id="toggleHints">Hint / Gợi ý</button></div>
 <div class="stats"><div class="stat"><b id="answered">0/50</b><span class="small">Completed / Hoàn thành</span></div><div class="stat"><b id="score">—</b><span class="small">Score / Điểm</span></div><div class="stat"><b id="accuracy">—</b><span class="small">Accuracy / Tỷ lệ đúng</span></div></div>
 <div class="progress"><i id="progressBar"></i></div>
 <div class="question" id="questionView"><div class="qmeta"><span id="qNumber">Question 1 of 50</span><span id="qType" class="pill">Single-select</span></div>
 <div class="prompt" id="promptEn"></div><div class="viet" id="promptVi"></div><div class="small" id="instruction"></div><div id="options"></div>
-<div class="hint" id="hint" hidden><b>Hint / Gợi ý</b><div id="hintEn"></div><div id="hintVi" class="viet" style="margin:4px 0 0"></div></div><div id="feedback" class="feedback" hidden></div>
+<div class="hint" id="hint" hidden><b>Hint / Gợi ý</b><div id="hintEn"></div><div id="hintVi" class="viet"></div></div><div id="feedback" class="feedback" hidden></div>
 <div class="controls"><button class="secondary" id="prev">← Previous / Trước</button><button class="primary" id="check">Lock answer / Chốt trả lời</button><button class="secondary" id="next">Next / Sau →</button><button class="primary" id="submit" disabled>Finish exam / Hoàn thành bài thi</button></div></div>
 <div id="result" class="feedback summary" hidden></div>
 <div id="review" hidden></div>
@@ -50,5 +50,5 @@
 
 
 
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=20261203-2" defer></script>
 </body></html>

@@ -33,6 +33,9 @@ jobs:
       - name: Validate application JavaScript
         run: node --check app.js
 
+      - name: Validate all 550 generated questions
+        run: node -e 'global.document = { addEventListener() {} }; require("./app.js");'
+
       - name: Verify Pages entry files
         run: |
           test -s index.html

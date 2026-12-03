@@ -138,6 +138,43 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 button:focus-visible,.option:focus-within{outline:3px solid #c7a5e7;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 </style>
+
+<style id="quiz-ui-v4">
+/* Desktop pack library: three cards per row; active quiz: numbered rail + question workspace */
+@media(min-width:901px){
+  body:not(.quiz-active) #appMain{display:block;max-width:1440px}
+  body:not(.quiz-active) #sidebar{width:100%;position:static;max-height:none;overflow:visible}
+  body:not(.quiz-active) #packList{grid-template-columns:repeat(3,minmax(0,1fr));}
+  body.quiz-active #appMain{display:grid;grid-template-columns:260px minmax(0,1fr);align-items:start}
+  body.quiz-active #sidebar{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+  body.quiz-active #questionNav .navgrid{grid-template-columns:1fr}
+  body.quiz-active #questionNav .navgrid button{text-align:left;padding:7px 10px}
+  body.quiz-active #quizPanel{min-width:0}
+}
+@media(max-width:900px){
+  body.quiz-active #appMain{display:flex;flex-direction:column}
+  body.quiz-active #sidebar{display:block;order:0;width:100%;position:static;max-height:none;overflow:visible}
+  body.quiz-active #questionNav{display:block}
+  body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(10,minmax(0,1fr))}
+  body.quiz-active #quizPanel{order:1;width:100%}
+}
+@media(max-width:600px){
+  body:not(.quiz-active) #packList{grid-template-columns:repeat(2,minmax(0,1fr));}
+  body.quiz-active #questionNav .navgrid{grid-template-columns:repeat(5,minmax(0,1fr));}
+  body.quiz-active #questionNav .navgrid button{min-height:40px;padding:6px 0;font-size:12px}
+  #questionNav .side-actions{display:grid;grid-template-columns:1fr 1fr}
+  #questionNav .side-actions button{min-width:0;white-space:normal}
+  #quizPanel .controls{display:grid;grid-template-columns:1fr 1fr}
+  #quizPanel .controls button{min-width:0;min-height:44px;font-size:12px;padding:9px 6px}
+  #quizPanel #check,#quizPanel #submit{grid-column:1/-1}
+  .toolbar-actions{justify-content:flex-end}
+  #revealToggle{max-width:52vw;white-space:normal}
+}
+#saveStatus{overflow-wrap:anywhere}
+#packList .pack-btn{height:100%;min-width:0}
+#questionNav .navgrid button{overflow:hidden;text-overflow:ellipsis}
+#result .stats .stat{min-width:0}
+</style>
 </head>
 <body>
 <header><h1>Coursera Bilingual Quiz Library</h1><p>550 original practice questions · 11 packs · English + Vietnamese · Single-select and multi-select · Automatic scoring and explanations.</p></header>
@@ -509,6 +546,68 @@ renderPackList();renderCourse();applyLanguage();
     console.info("Quiz integrity audit passed: 11 packs, 550 questions, 440 single-select and 110 multi-select.");
   }
   renderPackList();
+})();
+</script>
+
+<script id="quiz-ui-reliability-v4">
+(function(){
+  const BACKUP=STORAGE_KEY+"-backup";
+  const SESSION=STORAGE_KEY+"-session-backup";
+  const parse=(raw)=>{try{const x=JSON.parse(raw||"{}");return x&&typeof x==="object"&&!Array.isArray(x)?x:{};}catch(_){return {};}};
+  // Recover the newest saved version of each pack from the primary, backup, or session copy.
+  readStore=function(){
+    let primary={},backup={},session={};
+    try{primary=parse(localStorage.getItem(STORAGE_KEY));backup=parse(localStorage.getItem(BACKUP));}catch(_){}
+    try{session=parse(sessionStorage.getItem(SESSION));}catch(_){}
+    const merged={};
+    [primary,backup,session].forEach(source=>{
+      Object.keys(source).forEach(k=>{
+        const a=merged[k],b=source[k];
+        if(!a||String(b.savedAt||"")>=String(a.savedAt||""))merged[k]=b;
+      });
+    });
+    return merged;
+  };
+  const previousSave=savePackState;
+  savePackState=function(){
+    previousSave();
+    try{
+      const all=readStore();
+      all[state.pack]={index:state.index,answers:state.answers,checked:state.checked,submitted:state.submitted,savedAt:new Date().toISOString(),schemaVersion:4};
+      const raw=JSON.stringify(all);
+      try{localStorage.setItem(BACKUP,raw);localStorage.setItem(STORAGE_KEY,raw);}catch(_){}
+      try{sessionStorage.setItem(SESSION,raw);}catch(_){}
+      const status=$("saveStatus");
+      if(status)status.textContent=document.body.classList.contains("lang-vi")?"Đã lưu tiến độ trên thiết bị này":"Progress saved on this device";
+    }catch(e){console.warn("Progress backup failed",e);}
+  };
+  // Keep the navigation and status controls accessible and consistent at every viewport.
+  const updateLabel=()=>{
+    const vi=document.body.classList.contains("lang-vi");
+    const reveal=$("revealToggle");
+    if(reveal)reveal.textContent=state.revealed?(vi?"Ẩn đáp án":"Hide answers"):(vi?"Hiện đáp án":"Reveal answers");
+    const status=$("saveStatus");
+    if(status&&!status.textContent)status.textContent=vi?"Tiến độ được lưu tự động trên thiết bị này":"Progress is saved automatically on this device";
+  };
+  const priorApply=applyLanguage;
+  applyLanguage=function(){priorApply();updateLabel();};
+  // Only permit reveal once at least one answer has been locked; each question remains locked.
+  const priorCheck=checkCurrent;
+  checkCurrent=function(){
+    priorCheck();
+    if(state.checked[state.index]){
+      $("revealToggle").disabled=false;
+      const status=$("saveStatus");
+      if(status)status.textContent=document.body.classList.contains("lang-vi")?"Đã chốt câu trả lời và lưu tiến độ":"Answer locked and progress saved";
+    }
+  };
+  // Refresh the pack picker and summary actions in the selected interface language.
+  const priorBack=backToPacks;
+  backToPacks=function(){savePackState();priorBack();document.body.classList.remove("review-mode");$("revealToggle").disabled=true;};
+  // Make answer review available only after all 50 questions have been submitted.
+  const priorReview=showReview;
+  showReview=function(){if(!state.submitted)return;priorReview();};
+  updateLabel();
 })();
 </script>
 </body></html>

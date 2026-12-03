@@ -952,4 +952,130 @@ renderPackList();renderCourse();applyLanguage();
 })();
 </script>
 
+
+<style id="quiz-result-flow-v8">
+#summaryActions { display:flex; flex-direction:column; align-items:stretch; gap:12px; margin-top:18px; }
+#summaryActions button { display:block; width:100%; min-height:48px; padding:12px 18px; border-radius:10px; font-weight:700; }
+#result.waiting-result { min-height:230px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:14px; padding:28px 16px; }
+#result.waiting-result .wait-spinner { width:42px; height:42px; border:4px solid #e7dff0; border-top-color:var(--accent,#6a0dad); border-radius:50%; animation:quiz-spin .9s linear infinite; }
+#result.waiting-result .wait-count { font-size:30px; font-weight:800; color:var(--accent,#6a0dad); font-variant-numeric:tabular-nums; }
+#result.waiting-result .wait-note { font-size:13px; opacity:.75; }
+@keyframes quiz-spin { to { transform:rotate(360deg); } }
+@media(max-width:600px) {
+ #summaryActions { gap:9px; }
+ #summaryActions button { min-height:46px; font-size:14px; }
+ #result.waiting-result { min-height:200px; padding:22px 12px; }
+}
+@media(prefers-reduced-motion:reduce) { #result .wait-spinner { animation:none; } }
+</style>
+<script id="quiz-result-flow-v8">
+(function(){
+  let redirectTimer=null,remainingTimer=null;
+  let secondsLeft=10;
+  const lang=()=>document.body.classList.contains("lang-vi")?"vi":"en";
+  const tr=(en,vi)=>lang()==="vi"?vi:en;
+  function clearResultTimers(){
+    if(redirectTimer!==null){clearTimeout(redirectTimer);redirectTimer=null;}
+    if(remainingTimer!==null){clearInterval(remainingTimer);remainingTimer=null;}
+  }
+  function restoreQuestionView(){
+    $("questionView").hidden=false;
+    $("result").classList.remove("waiting-result");
+  }
+  function showWaiting(){
+    clearResultTimers();
+    secondsLeft=10;
+    $("summaryActions").hidden=true;
+    $("review").hidden=true;
+    $("questionView").hidden=true;
+    $("result").hidden=false;
+    $("result").classList.add("waiting-result");
+    const paint=()=>{
+      $("result").innerHTML=
+        '<div class="wait-spinner" aria-hidden="true"></div>'+
+        '<h2>'+tr("Your answers have been submitted","Đã hoàn thành bài thi")+'</h2>'+
+        '<p>'+tr("Your result is being prepared. You will be redirected to the summary in","Hệ thống đang tổng hợp kết quả. Bạn sẽ được chuyển đến phần tổng kết sau")+'</p>'+
+        '<div class="wait-count" id="resultCountdown" aria-live="polite">'+secondsLeft+'</div>'+
+        '<div class="wait-note">'+tr("Please wait a moment…","Vui lòng chờ trong giây lát…")+'</div>';
+    };
+    paint();
+    remainingTimer=setInterval(()=>{
+      secondsLeft=Math.max(0,secondsLeft-1);
+      const counter=$("resultCountdown");
+      if(counter)counter.textContent=String(secondsLeft);
+      if(secondsLeft===0&&remainingTimer!==null){clearInterval(remainingTimer);remainingTimer=null;}
+    },1000);
+    redirectTimer=setTimeout(()=>{
+      redirectTimer=null;
+      if(!state.submitted)return;
+      $("result").classList.remove("waiting-result");
+      $("questionView").hidden=true;
+      showSummary();
+      $("summaryActions").hidden=false;
+      $("result").scrollIntoView({behavior:"smooth",block:"start"});
+      applyLanguage();
+    },10000);
+  }
+
+  const originalSubmit=submitPack;
+  submitPack=function(){
+    if(state.submitted)return;
+    if(completed()!==50){
+      alert(tr("Please answer and lock all 50 questions before finishing.","Vui lòng trả lời và chốt đủ 50 câu trước khi hoàn thành."));
+      return;
+    }
+    originalSubmit();
+    if(state.submitted)showWaiting();
+  };
+
+  // Do not let pack navigation or a new attempt leave an old countdown running.
+  const originalSelect=selectPack;
+  selectPack=function(i){clearResultTimers();restoreQuestionView();originalSelect(i);};
+  const originalRestart=restartCurrentPack;
+  restartCurrentPack=function(){clearResultTimers();restoreQuestionView();originalRestart();};
+  const originalBack=backToPacks;
+  backToPacks=function(){clearResultTimers();restoreQuestionView();originalBack();};
+
+  // The summary actions are independent full-width controls with distinct actions.
+  $("endExam").onclick=function(){
+    clearResultTimers();
+    if(confirm(tr("End this exam and return to the pack list? Your result will remain saved.","Kết thúc bài thi và quay lại danh sách pack? Kết quả vẫn được lưu."))){
+      backToPacks();
+    }
+  };
+  $("retryExam").onclick=function(){
+    clearResultTimers();
+    if(confirm(tr("Start this pack again? The current attempt will be cleared.","Làm lại pack này? Lượt làm hiện tại sẽ được xóa."))){
+      restartCurrentPack();
+    }
+  };
+  $("reviewExam").onclick=function(){
+    if(!state.submitted)return;
+    showReview();
+    $("review").hidden=false;
+    $("review").scrollIntoView({behavior:"smooth",block:"start"});
+  };
+
+  // Keep countdown wording consistent with the global language selector.
+  const originalApply=applyLanguage;
+  applyLanguage=function(){
+    originalApply();
+    if($("result").classList.contains("waiting-result")){
+      const counter=$("resultCountdown");
+      const value=counter?counter.textContent:String(secondsLeft);
+      $("result").innerHTML=
+        '<div class="wait-spinner" aria-hidden="true"></div>'+
+        '<h2>'+tr("Your answers have been submitted","Đã hoàn thành bài thi")+'</h2>'+
+        '<p>'+tr("Your result is being prepared. You will be redirected to the summary in","Hệ thống đang tổng hợp kết quả. Bạn sẽ được chuyển đến phần tổng kết sau")+'</p>'+
+        '<div class="wait-count" id="resultCountdown" aria-live="polite">'+value+'</div>'+
+        '<div class="wait-note">'+tr("Please wait a moment…","Vui lòng chờ trong giây lát…")+'</div>';
+    }
+    $("endExam").textContent=tr("End exam","Kết thúc bài thi");
+    $("retryExam").textContent=tr("Retake exam","Làm lại bài thi");
+    $("reviewExam").textContent=tr("Review exam","Xem lại bài thi");
+  };
+  $("summaryActions").hidden=true;
+})();
+</script>
+
 </body></html>

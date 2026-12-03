@@ -75,19 +75,25 @@ function buildQuestions(course){
    const multi=v===2;
    const temp=templates[(ti+v)%templates.length];
    const promptEn=multi
-    ?"Select the TWO concepts most directly connected to this situation: "+t[4]
+    ?"Select the TWO statements that accurately describe "+t[0]+": "+t[4]
     :temp[0]+t[4]+" "+temp[2];
    const promptVi=multi
-    ?"Chọn HAI khái niệm liên quan trực tiếp nhất đến tình huống sau: "+t[5]
+    ?"Chọn HAI phát biểu mô tả chính xác "+t[1]+": "+t[5]
     :temp[1]+t[5]+" "+temp[3];
-   const related=(ti+1)%topics.length;
-   let indices;
-   if(multi){indices=[ti,related,(ti+3)%topics.length,(ti+6)%topics.length];}
-   else{indices=[ti,(ti+2)%topics.length,(ti+5)%topics.length,(ti+7)%topics.length];}
-   const opts=indices.map((ix,j)=>({ix,ok:multi?(ix===ti||ix===related):ix===ti}));
-   const shift=(ti+v)%4;for(let k=0;k<shift;k++)opts.push(opts.shift());
-   const correct=opts.map((o,i)=>o.ok?i:-1).filter(i=>i>=0);
-   const options=opts.map(o=>{const x=topics[o.ix];return {en:x[0]+" — "+x[2],vi:x[1]+" — "+x[3],ok:o.ok,whyEn:o.ok?"This concept fits because "+x[2].charAt(0).toLowerCase()+x[2].slice(1):"This option focuses on "+x[2].charAt(0).toLowerCase()+x[2].slice(1)+"; it does not directly answer the stated situation.",whyVi:o.ok?"Khái niệm này phù hợp vì "+x[3].charAt(0).toLowerCase()+x[3].slice(1):"Lựa chọn này tập trung vào "+x[3].charAt(0).toLowerCase()+x[3].slice(1)+"; nó không trực tiếp giải quyết tình huống đã nêu."};});
+   let options,correct;
+   if(multi){
+    const d1=topics[(ti+3)%topics.length],d2=topics[(ti+6)%topics.length];
+    const raw=[{en:t[2],vi:t[3],ok:true,source:t},{en:t[4],vi:t[5],ok:true,source:t},{en:d1[2],vi:d1[3],ok:false,source:d1},{en:d2[4],vi:d2[5],ok:false,source:d2}];
+    const shift=(ti+v)%4;for(let k=0;k<shift;k++)raw.push(raw.shift());
+    options=raw.map(o=>({en:o.en,vi:o.vi,ok:o.ok,whyEn:o.ok?"This statement accurately describes "+t[0]+": "+t[2]:"This statement describes "+o.source[0]+", not "+t[0]+".",whyVi:o.ok?"Phát biểu này mô tả chính xác "+t[1]+": "+t[3]:"Phát biểu này mô tả "+o.source[1]+", không phải "+t[1]+"."}));
+    correct=options.map((o,i)=>o.ok?i:-1).filter(i=>i>=0);
+   }else{
+    const indices=[ti,(ti+2)%topics.length,(ti+5)%topics.length,(ti+7)%topics.length];
+    const raw=indices.map(ix=>({ix,ok:ix===ti}));
+    const shift=(ti+v)%4;for(let k=0;k<shift;k++)raw.push(raw.shift());
+    options=raw.map(o=>{const x=topics[o.ix];return {en:x[0]+" — "+x[2],vi:x[1]+" — "+x[3],ok:o.ok,whyEn:o.ok?"This concept fits because "+x[2].charAt(0).toLowerCase()+x[2].slice(1):"This option focuses on "+x[2].charAt(0).toLowerCase()+x[2].slice(1)+"; it does not directly answer the stated situation.",whyVi:o.ok?"Khái niệm này phù hợp vì "+x[3].charAt(0).toLowerCase()+x[3].slice(1):"Lựa chọn này tập trung vào "+x[3].charAt(0).toLowerCase()+x[3].slice(1)+"; nó không trực tiếp giải quyết tình huống đã nêu."};});
+    correct=options.map((o,i)=>o.ok?i:-1).filter(i=>i>=0);
+   }
    qs.push({type:multi?"multi":"single",en:promptEn,vi:promptVi,options:options,correct:correct,hintEn:"Look for the underlying need, process, or decision in the scenario. Avoid choosing a tool merely because it sounds familiar.",hintVi:"Hãy xác định nhu cầu, quy trình hoặc quyết định cốt lõi trong tình huống. Đừng chọn công cụ chỉ vì tên gọi quen thuộc.",explainEn:"The key idea is "+t[0]+": "+t[2],explainVi:"Ý chính là "+t[1]+": "+t[3]});
   }
  });

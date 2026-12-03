@@ -122,6 +122,7 @@ function buildQuestions(course){
   });
   return qs;
 }
+const questionBanks=courses.map(buildQuestions);
 function validateQuestionBank(){
   if(courses.length!==11||questionBanks.length!==11)throw new Error("Expected exactly 11 quiz packs.");
   const titles=new Set();

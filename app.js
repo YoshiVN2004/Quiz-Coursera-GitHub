@@ -34,7 +34,7 @@ function loadPack(i){
     const n=Number(key),q=questionBanks[i]?.[n];
     if(!q||!Array.isArray(value))return;
     const clean=[...new Set(value.map(Number).filter(v=>Number.isInteger(v)&&v>=0&&v<q.options.length))];
-    if(clean.length)answers[n]=clean;
+    if(clean.length&&(q.type!=="single"||clean.length===1))answers[n]=clean;
   });
   Object.keys(p.checked||{}).forEach(key=>{const n=Number(key);if(questionBanks[i]?.[n]&&answers[n]?.length)checked[n]=true;});
   const complete=Object.keys(answers).length===50,submitted=!!p.submitted&&complete;
@@ -53,7 +53,7 @@ function buildQuestions(course){
  }});return qs;
 }
 const questionBanks=courses.map(buildQuestions);
-if(courses.length!==11||questionBanks.length!==11||questionBanks.some(p=>p.length!==50||p.some(q=>!q.en||!q.vi||!q.correct.length||q.correct.some(n=>!Number.isInteger(n)||n<0||n>=q.options.length))))throw new Error("Invalid quiz bank: expected 11 packs with 50 valid questions each.");
+if(courses.length!==11||questionBanks.length!==11||questionBanks.some(p=>p.length!==50||p.filter(q=>q.type==="single").length!==40||p.filter(q=>q.type==="multi").length!==10||p.some(q=>!q.en||!q.vi||q.options.length!==4||q.correct.length!==(q.type==="multi"?2:1)||q.correct.some(n=>!Number.isInteger(n)||n<0||n>=q.options.length))))throw new Error("Invalid quiz bank: each of 11 packs must contain 40 single-select and 10 multi-select questions with valid answers.");
 function chosen(i){return state.answers[i]||[];}
 function answeredCount(){return Object.values(state.answers).filter(v=>Array.isArray(v)&&v.length>0).length;}
 function scorePack(){return questionBanks[state.pack].reduce((s,q,i)=>s+(chosen(i).slice().sort((a,b)=>a-b).join(",")===q.correct.slice().sort((a,b)=>a-b).join(",")?1:0),0);}
